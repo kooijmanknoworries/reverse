@@ -1,11 +1,21 @@
 # NewzCrawl (reverse repo) — project memory
 
 ## Status
-- v0.2.1 (2026-11-28): fixed SSL connection error. Defaults are now port 563
-  + use_ssl=True; SSL/port mismatch now shows an actionable message
-  ("did not answer with TLS… SSL usually uses 563") instead of the raw
-  [SSL: WRONG_VERSION_NUMBER]. Verified live against reader2.newsxs.nl:563
-  (SSL+563 connects+auths; SSL+119 gives the friendly message). 152 tests pass.
+- v0.2.2 (2026-11-28): SSL fix + two install bugs found while installing it
+  on the Windows VM and building 0.2.2 there:
+  1. SSL error fix (from 0.2.1): defaults now port 563 + use_ssl=True;
+     SSL/port mismatch shows "did not answer with TLS… SSL usually uses 563"
+     instead of raw [SSL: WRONG_VERSION_NUMBER].
+  2. settings.json loader now tolerates a UTF-8 BOM (PowerShell 5.1 / old
+     Notepad writes one; plain utf-8 made the loader reject the whole file
+     and silently reset ALL settings to defaults).
+  3. par2cmdline_path resolved against app_root() (Core._resolve_tool), not
+     CWD — in the frozen/installed build par2_available was False (auto-repair
+     silently never ran). Unpack already resolved correctly; sevenzip_path is
+     unused (7z.exe is found next to unpack.exe).
+  Installed on VM: C:\Users\dev\AppData\Local\Programs\NewzCrawl (0.2.2),
+  user settings fixed (port 563, no BOM). E2E verified on the installed
+  exe: connect ok, connected=True, par2=True, unpack=True. 154 tests pass.
 - v0.2.0: classic NewsLeecher-style tabbed web UI.
 - App: pure-stdlib Python Usenet client + bundled tools (par2, 7z, Unpack),
   desktop window via pywebview, web UI on 127.0.0.1:8765.
@@ -20,14 +30,20 @@
   SSL 563 works, 119 is plaintext (no STARTTLS advertised).
 
 ## Open
-- User should re-download/rebuild the portable app for the 0.2.1 fix, or just
-  set port 563 in the current build's server dialog (works in 0.2.0 too —
-  the code supported 563; the defaults were just wrong).
+- None. v0.2.2 installed on the VM and verified end-to-end. If the user
+  downloads a fresh portable build, the GitHub Releases still point at 0.1.0/
+  0.2.0 — a 0.2.2 release asset (Setup exe) should be published if they want
+  the installer to carry the SSL + BOM + par2 fixes.
 
 ## Notes
 - Run: python -m newzcrawl.app (or --browser/--headless).
-- Test: python -m pytest newzcrawl/tests/ -q (152 passing).
-- Build on Windows VM: winvm-run ./newzcrawl 'call build_windows.bat' or
-  PyInstaller via NewzCrawl.spec; installer via NewzCrawl.iss (Inno).
+- Test: python -m pytest newzcrawl/tests/ -q (154 passing).
+- Build on Windows VM (source at C:\work\nc-021):
+  `pyinstaller NewzCrawl.spec --noconfirm --clean` then
+  `& '<LOCALAPPDATA>\Programs\Inno Setup 6\ISCC.exe' NewzCrawl.iss`
+  (ISCC is per-user, not on PATH; python 3.12 + PyInstaller preinstalled).
+  Install over existing: `Start-Process dist\NewzCrawl-Setup-<ver>.exe -ArgumentList /SILENT -Wait`.
+- VM installed app: C:\Users\dev\AppData\Local\Programs\NewzCrawl;
+  user data + settings.json: %APPDATA%\NewzCrawl.
 - tools/ is bundled in-repo (par2.exe, 7z.exe, unpack/ self-contained .NET8).
 - Original NewsLeecher binaries at repo root are analysis refs — never modify.
