@@ -138,3 +138,14 @@ class _FakeConfig:
         return d
     def schema(self):
         return []
+
+
+def test_bom_tolerant_load(tmp_path):
+    """A UTF-8 BOM (e.g. PowerShell 5.1 / Notepad save) must not make the
+    loader reject the whole file and reset settings to defaults."""
+    p = str(tmp_path / "s.json")
+    with open(p, "wb") as f:
+        f.write(b"\xef\xbb\xbf" + b'{"host": "news.example", "port": 563}')
+    c = Config(p)
+    assert c.get("host") == "news.example"
+    assert c.get("port") == 563

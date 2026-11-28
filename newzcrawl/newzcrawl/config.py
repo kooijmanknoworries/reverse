@@ -80,7 +80,10 @@ class Config:
             merged[key] = default
         if os.path.exists(self.path):
             try:
-                with open(self.path, "r", encoding="utf-8") as f:
+                # utf-8-sig: tolerate a BOM (PowerShell 5.1 / older Notepad
+                # save UTF-8 *with* a BOM; plain utf-8 would reject the
+                # whole file and silently reset all settings).
+                with open(self.path, "r", encoding="utf-8-sig") as f:
                     loaded = json.load(f)
                 if isinstance(loaded, dict):
                     # keep unknown keys too (forward compat)
