@@ -16,6 +16,7 @@ import email
 import fnmatch
 import logging
 import socket
+import ssl
 import time
 from dataclasses import dataclass, field
 from email.header import decode_header, make_header
@@ -85,12 +86,13 @@ def decode_mime_header(value: str) -> str:
 class NNTPClient:
     def __init__(self, host: str, port: int = 119, *, timeout: float = DEFAULT_TIMEOUT,
                  socks: tuple[str, int] | None = None,
-                 read_timeout: float | None = None):
+                 read_timeout: float | None = None, use_ssl: bool = False):
         self.host = host
         self.port = port
         self.timeout = timeout
         self.read_timeout = read_timeout or timeout
         self.socks = socks
+        self.use_ssl = use_ssl
         self.sock: socket.socket | None = None
         self._buf = b""
         self.authenticated = False
@@ -107,6 +109,10 @@ class NNTPClient:
         else:
             self.sock = socket.create_connection((self.host, self.port),
                                                  self.timeout)
+        if self.use_ssl:
+            ctx = ssl.create_default_context()
+            self.sock = ctx.wrap_socket(self.sock,
+                                        server_hostname=self.host)
         self.sock.settimeout(self.read_timeout)
         code, msg = self._read_response()
         if code != 200:

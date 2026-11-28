@@ -26,6 +26,7 @@ DEFAULTS: dict[str, tuple[str, Any, str]] = {
     "port": ("int", 119, "NNTP server port"),
     "username": ("str", "", "NNTP username"),
     "password": ("str", "", "NNTP password (stored in portable settings.json)"),
+    "use_ssl": ("bool", True, "Use an encrypted (SSL) NNTP connection"),
     "connection_retry_delay": ("int", 5, "Reconnect retry delay (minutes)"),
     "connection_reset_hanging": ("int", 60, "Reset a hanging connection after (s)"),
     # --- downloads ---

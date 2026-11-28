@@ -44,6 +44,7 @@ def app(tmp_path, server):
     cfg.set("port", server.port)
     cfg.set("username", "alice")
     cfg.set("password", "s3cret")
+    cfg.set("use_ssl", False)
     cfg.save()
     core = web.Core()
     core.config = cfg
@@ -98,7 +99,8 @@ def test_serves_index(app):
     with urllib.request.urlopen(base + "/", timeout=15) as r:
         html = r.read().decode()
     assert "<title>NewzCrawl</title>" in html
-    assert "btnDownload" in html
+    assert "btnNzbDownload" in html
+    assert "btnDlImport" in html
 
 
 def test_api_status(app):
@@ -158,10 +160,100 @@ def test_api_download_reassembles(app, server):
                                         index=i))
     xml = nzb.create_nzb("demo.nzb", [item])
     r = _post(base, "/api/download", xml.decode(), ct="application/xml")
-    it = r["items"][0]
+    assert r["ok"] and r["id"] == 1
+    # download runs in the background queue; poll until it completes
+    entry = None
+    for _ in range(100):
+        q = _get(base, "/api/queue")
+        assert len(q["entries"]) == 1
+        entry = q["entries"][0]
+        if entry["status"] in ("complete", "error"):
+            break
+        time.sleep(0.1)
+    assert entry["status"] == "complete", entry
+    it = entry["items"][0]
     assert it["ok"] and it["complete"]
     with open(it["path"], "rb") as f:
         assert f.read() == server.movie.data
+
+
+def test_api_queue_pause_and_delete(app, server):
+    from newzcrawl import nzb
+    base, core, _ = app
+
+    def make_nzb(name):
+        item = nzb.NZBItem(name=name, groups=["news.demo"])
+        for i in range(2):
+            item.add_segment(nzb.NZBSegment(f"<q{i}@x>"))
+        return nzb.create_nzb(name + ".nzb", [item])
+
+    r = _post(base, "/api/queue/pause", "{}")
+    assert r["paused"] is True
+    r = _post(base, "/api/download", make_nzb("one.bin").decode(),
+              ct="application/xml")
+    assert r["ok"] and r["paused"] is True
+    # paused queue: the entry must stay queued
+    for _ in range(20):
+        q = _get(base, "/api/queue")
+        if q["entries"][0]["status"] == "queued":
+            break
+        time.sleep(0.1)
+    assert q["entries"][0]["status"] == "queued"
+
+    # deleting a queued item removes it from the queue
+    r = _post(base, "/api/queue/delete", {"id": r["id"]})
+    assert r["ok"]
+    q = _get(base, "/api/queue")
+    assert q["entries"] == []
+
+    # resume starts the queue again (use the mock's multipart yEnc file)
+    item = nzb.NZBItem(name="two.bin", groups=["bin.demo"])
+    total = len(server.movie.data)
+    for i, mid in enumerate(server.movie.parts, 1):
+        item.add_segment(nzb.NZBSegment(mid,
+                                        bytes=min(64 * 1024,
+                                                  total - (i - 1) * 64 * 1024),
+                                        index=i))
+    r = _post(base, "/api/download",
+              nzb.create_nzb("two.nzb", [item]).decode(),
+              ct="application/xml")
+    assert r["ok"]
+    r = _post(base, "/api/queue/resume", "{}")
+    assert r["paused"] is False
+    entry = None
+    for _ in range(100):
+        q = _get(base, "/api/queue")
+        entry = q["entries"][0]
+        if entry["status"] in ("complete", "error"):
+            break
+        time.sleep(0.1)
+    assert entry["status"] == "complete", entry
+    # clear removes completed entries
+    _post(base, "/api/queue/clear", "{}")
+    assert _get(base, "/api/queue")["entries"] == []
+
+
+def test_api_files(app):
+    base, core, _ = app
+    os.makedirs(os.path.join(core.downloads_dir, "sub"), exist_ok=True)
+    with open(os.path.join(core.downloads_dir, "sub", "a.txt"), "w") as f:
+        f.write("hello")
+    r = _get(base, "/api/files")
+    assert r["is_root"]
+    names = [e["name"] for e in r["entries"]]
+    assert "downloads" in names
+    r = _get(base, "/api/files?path=downloads%2Fsub")
+    assert not r["is_root"]
+    assert r["parent"] == "downloads"
+    assert [e["name"] for e in r["entries"]] == ["a.txt"]
+    # traversal outside the data dir is refused
+    r = _get(base, "/api/files?path=..%2F..", ok=False)
+    assert "error" in r
+    # delete removes a file
+    r = _post(base, "/api/files/delete?path=downloads%2Fsub",
+              {"name": "a.txt"})
+    assert r["ok"]
+    assert _get(base, "/api/files?path=downloads%2Fsub")["entries"] == []
 
 
 def test_api_download_rejects_bad_body(app):

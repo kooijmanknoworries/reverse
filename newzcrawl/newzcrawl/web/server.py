@@ -12,9 +12,12 @@ Each request handler translates between JSON and the Core.
 
 from __future__ import annotations
 
+import datetime as _dt
+import email as _email
 import json
 import os
 import threading
+import time
 import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
@@ -58,6 +61,13 @@ class Core:
         self.connected = False
         self.last_error = ""
         self._lock = threading.Lock()
+        # Download queue (in memory; the Downloads tab reads it live).
+        self.queue_entries: list[dict] = []
+        self._qlock = threading.Lock()
+        self._qpaused = False
+        self._qstopped = False
+        self._qthread: threading.Thread | None = None
+        self._qseq = 0
 
     # -- helpers used by the API handlers ------------------------------
     def connection_factory(self):
@@ -122,7 +132,7 @@ class Core:
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "NewzCrawl/0.1"
+    server_version = "NewzCrawl/0.2"
 
     # -- plumbing ------------------------------------------------------
     @property
@@ -224,6 +234,17 @@ def _j(body: bytes) -> dict | list | None:
 
 def api_status(core: Core, query, body):
     c = core.config
+    d = core.downloads_dir
+    n_files = 0
+    total_size = 0
+    if d and os.path.isdir(d):
+        for root, _dirs, files in os.walk(d):
+            for f in files:
+                n_files += 1
+                try:
+                    total_size += os.path.getsize(os.path.join(root, f))
+                except OSError:
+                    pass
     return {
         "app": "NewzCrawl",
         "version": _version(),
@@ -236,6 +257,8 @@ def api_status(core: Core, query, body):
         "portable": bool(getattr(core, "data_dir", None)
                          and os.path.normcase(core.data_dir)
                          == os.path.normcase(core.app_dir or "")),
+        "downloads_files": n_files,
+        "downloads_size": total_size,
         "auto_repair": c.get("download_auto_repair"),
         "repair_running": bool(core.watcher and core.watcher._thread),
         "par2_available": bool(core.repair and core.repair.available),
@@ -284,7 +307,8 @@ def api_connect(core: Core, query, body):
     c = core.config
     from newzcrawl.nntp_client import NNTPClient, NNTPError
     try:
-        client = NNTPClient(c.get("host"), int(c.get("port")), timeout=20)
+        client = NNTPClient(c.get("host"), int(c.get("port")), timeout=20,
+                            use_ssl=c.get("use_ssl"))
         client.connect()
         user, pw = c.get("username"), c.get("password")
         if user and pw:
@@ -350,8 +374,77 @@ def api_headers(core: Core, query, body):
             pass
 
 
+def _ensure_queue_thread(core: Core) -> None:
+    if core._qthread is None or not core._qthread.is_alive():
+        core._qstopped = False
+        t = threading.Thread(target=_queue_worker, args=(core,),
+                             name="dl-queue", daemon=True)
+        core._qthread = t
+        t.start()
+
+
+def _queue_worker(core: Core) -> None:
+    while True:
+        if core._qstopped:
+            return
+        if core._qpaused:  # queue paused: wait without starting new items
+            time.sleep(0.5)
+            continue
+        with core._qlock:
+            # find the next queued item (oldest first)
+            idx = next((i for i, e in enumerate(core.queue_entries)
+                        if e["status"] == "queued"), None)
+        if idx is None:
+            time.sleep(0.3)
+            continue
+        e = core.queue_entries[idx]
+        with core._qlock:
+            if e["status"] != "queued":  # deleted while waiting
+                continue
+            e["status"] = "downloading"
+            e["started"] = int(time.time())
+        try:
+            core.queue = core.queue or _new_queue(core)
+            res = core.queue.download(e["nzb"])
+            ok = bool(res) and all(r.ok for r in res)
+            done = int(time.time())
+            with core._qlock:
+                e["status"] = "complete" if ok else "error"
+                e["finished"] = done
+                for r in res:
+                    e.setdefault("items", []).append(
+                        {"name": r.item.name, "ok": r.ok,
+                         "complete": r.complete, "size": r.size,
+                         "good": r.good, "corrupt": r.corrupt,
+                         "missing": r.missing,
+                         "holes": [list(h) for h in r.holes],
+                         "error": r.error,
+                         "path": r.output_path})
+            if ok and core.config.get("extract_on_complete"):
+                core.build_extract_watcher()
+                w = core.extract_watcher
+                for r in res:
+                    if r.complete and r.output_path \
+                            and os.path.splitext(r.output_path)[1].lower() \
+                            in _ARCHIVE_EXTS:
+                        w.try_now(r.output_path)
+        except Exception as ex:
+            with core._qlock:
+                e["status"] = "error"
+                e["note"] = str(ex)
+                e["finished"] = int(time.time())
+
+
+def _queue_view(core: Core, entry: dict) -> dict:
+    out = {k: v for k, v in entry.items() if k != "nzb"}
+    return out
+
+
 def api_download(core: Core, query, body):
-    """Enqueue a download. Body is raw NZB XML (or JSON with 'nzb')."""
+    """Enqueue a download. Body is raw NZB XML (or JSON with 'nzb').
+
+    The download runs in the background queue (see the Downloads tab);
+    this call returns once the NZB is parsed and queued."""
     payload = _j(body)
     if payload and isinstance(payload, dict) and payload.get("nzb"):
         raw = payload["nzb"].encode("utf-8")
@@ -364,32 +457,178 @@ def api_download(core: Core, query, body):
         nzb_obj = nzb.parse_nzb(raw)
     except Exception as e:
         raise _ApiError(f"invalid NZB: {e}")
-    with core._lock:
-        core.queue = core.queue or _new_queue(core)
-        results = core.queue.download(nzb_obj)
+    if not nzb_obj.items:
+        raise _ApiError("NZB contains no files")
+    size = sum(it.size for it in nzb_obj.items)
+    parts = sum(len(it.segments) for it in nzb_obj.items)
+    groups = sorted({g for it in nzb_obj.items for g in it.groups})
+    with core._qlock:
+        core._qseq += 1
+        entry = {
+            "id": core._qseq,
+            "name": nzb_obj.name or "Unnamed NZB",
+            "status": "queued",
+            "enqueued": int(time.time()),
+            "size": size,
+            "parts": parts,
+            "groups": ", ".join(groups)[:200],
+            "poster": (nzb_obj.meta.get("poster")
+                       or nzb_obj.meta.get("author") or "")[:120],
+            "items": [],
+            "nzb": nzb_obj,
+            "note": "",
+            "paused": core._qpaused,
+        }
+        # insert in FIFO order (new items after existing queued ones)
+        pos = 0
+        for i, e in enumerate(core.queue_entries):
+            if e["status"] == "queued":
+                pos = i + 1
+        core.queue_entries.insert(pos, entry)
+        entry_id = entry["id"]
+        paused = core._qpaused
+    _ensure_queue_thread(core)
+    return {"ok": True, "id": entry_id, "name": entry["name"],
+            "items": len(nzb_obj.items), "size": size,
+            "paused": paused}
 
-    items = [
-        {"name": r.item.name, "ok": r.ok, "complete": r.complete,
-         "path": r.output_path, "size": r.size,
-         "good": r.good, "corrupt": r.corrupt, "missing": r.missing,
-         "holes": [list(h) for h in r.holes], "error": r.error}
-        for r in results
-    ]
 
-    # Extract archives as soon as their download completes.
-    if core.config.get("extract_on_complete"):
-        core.build_extract_watcher()
-        w = core.extract_watcher
-        for r in results:
-            if r.complete and r.output_path \
-                    and os.path.splitext(r.output_path)[1].lower() \
-                    in _ARCHIVE_EXTS:
-                res = w.try_now(r.output_path)
-                for it in items:
-                    if it["path"] == r.output_path:
-                        it["extracted"] = res.ok
-                        it["extract_note"] = res.note
-    return {"items": items}
+def api_queue(core: Core, query, body):
+    with core._qlock:
+        entries = [
+            _queue_view(core, e) | {
+                "progress": _entry_progress(core, e),
+                "finished": e.get("finished"),
+            } for e in core.queue_entries
+        ]
+    return {"paused": core._qpaused, "entries": entries}
+
+
+def _entry_progress(core: Core, e: dict) -> float:
+    if e["status"] in ("complete",):
+        return 1.0
+    if e["status"] in ("downloading", "queued"):
+        return 0.0  # indeterminate; the UI shows a spinner
+    return 0.0
+
+
+def _queue_item(core: Core, ident) -> dict:
+    try:
+        ident = int(ident)
+    except (TypeError, ValueError):
+        raise _ApiError("unknown item")
+    with core._qlock:
+        for e in core.queue_entries:
+            if e["id"] == ident:
+                return e
+    raise _ApiError("unknown item")
+
+
+def api_queue_pause(core: Core, query, body):
+    core._qpaused = True
+    return {"paused": True}
+
+
+def api_queue_resume(core: Core, query, body):
+    core._qpaused = False
+    _ensure_queue_thread(core)
+    return {"paused": False}
+
+
+def api_queue_delete(core: Core, query, body):
+    payload = _j(body) or {}
+    entry = _queue_item(core, payload.get("id",
+                                          (query.get("id") or [""])[0]))
+    with core._qlock:
+        if entry["status"] in ("queued", "downloading"):
+            entry["status"] = "deleted"
+        core.queue_entries = [e for e in core.queue_entries
+                              if e["id"] != entry["id"]]
+    return {"ok": True}
+
+
+def api_queue_clear(core: Core, query, body):
+    with core._qlock:
+        core.queue_entries = [e for e in core.queue_entries
+                              if e["status"] in ("downloading",)]
+    return {"ok": True}
+
+
+def api_queue_move(core: Core, query, body):
+    payload = _j(body) or {}
+    e = _queue_item(core, payload.get("id"))
+    to = payload.get("to", "")
+    if e["status"] not in ("queued",):
+        raise _ApiError("can only move queued items")
+    with core._qlock:
+        idx = next(i for i, x in enumerate(core.queue_entries) if x is e)
+        rest = [x for x in core.queue_entries if x is not e]
+        if to == "top":
+            rest.insert(0, e)
+        elif to == "bottom":
+            rest.append(e)
+        elif to == "up":
+            rest.insert(max(0, idx - 1), e)
+        elif to == "down":
+            rest.insert(min(len(rest), idx + 1), e)
+        else:
+            raise _ApiError("unknown move")
+        core.queue_entries = rest
+    return {"ok": True}
+
+
+# -- files explorer (the Explorer tab) ---------------------------------
+
+def _files_dir(core: Core, rel: str):
+    base = os.path.realpath(core.data_dir or
+                            os.path.dirname(core.downloads_dir or "."))
+    target = os.path.realpath(os.path.join(base, rel or "."))
+    if target != base and not target.startswith(base + os.sep):
+        raise _ApiError("path outside data directory")
+    if not os.path.isdir(target):
+        raise _ApiError("not a directory")
+    return base, target
+
+
+def api_files(core: Core, query, body):
+    rel = (query.get("path") or [""])[0]
+    base, target = _files_dir(core, rel)
+    out = []
+    for name in sorted(os.listdir(target), key=str.lower):
+        p = os.path.join(target, name)
+        is_dir = os.path.isdir(p)
+        try:
+            size = os.path.getsize(p) if not is_dir else 0
+            mtime = int(os.path.getmtime(p))
+        except OSError:
+            size, mtime = 0, 0
+        out.append({"name": name, "dir": is_dir, "size": size,
+                    "mtime": mtime})
+    rel = os.path.relpath(target, base)
+    is_root = rel in (".", "")
+    parent = os.path.dirname(target)
+    return {"path": "" if is_root else rel, "is_root": is_root,
+            "parent": "" if is_root else os.path.relpath(parent, base),
+            "entries": out}
+
+
+def api_files_delete(core: Core, query, body):
+    payload = _j(body) or {}
+    name = payload.get("name", "")
+    if not name or name in (".", "..") or os.sep in name:
+        raise _ApiError("bad name")
+    base, target = _files_dir(core, (query.get("path") or [""])[0])
+    p = os.path.realpath(os.path.join(target, os.path.basename(name)))
+    if not p.startswith(base + os.sep):
+        raise _ApiError("path outside data directory")
+    if not os.path.exists(p):
+        raise _ApiError("not found")
+    if os.path.isdir(p):
+        import shutil
+        shutil.rmtree(p)
+    else:
+        os.remove(p)
+    return {"ok": True}
 
 
 def api_search(core: Core, query, body):
@@ -547,6 +786,14 @@ _ROUTER = {
     "/api/groups": api_groups,
     "/api/headers": api_headers,
     "/api/download": api_download,
+    "/api/queue": api_queue,
+    "/api/queue/pause": api_queue_pause,
+    "/api/queue/resume": api_queue_resume,
+    "/api/queue/delete": api_queue_delete,
+    "/api/queue/clear": api_queue_clear,
+    "/api/queue/move": api_queue_move,
+    "/api/files": api_files,
+    "/api/files/delete": api_files_delete,
     "/api/search": api_search,
     "/api/repair/scan": api_repair_scan,
     "/api/repair/status": api_repair_status,

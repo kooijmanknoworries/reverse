@@ -88,7 +88,8 @@ def build_core(settings_path: str | None = None) -> Core:
     # Connection factory: a fresh, authenticated client on demand.
     def factory():
         from newzcrawl.nntp_client import NNTPClient
-        c = NNTPClient(cfg.get("host"), int(cfg.get("port")), timeout=60)
+        c = NNTPClient(cfg.get("host"), int(cfg.get("port")), timeout=60,
+                       use_ssl=cfg.get("use_ssl"))
         c.connect()
         user, pw = cfg.get("username"), cfg.get("password")
         if user and pw:
@@ -211,7 +212,7 @@ def _desktop_run(core: Core, server, port: int, nzb_path: str | None) -> int:
             width=1240,
             height=840,
             min_size=(900, 620),
-            background_color="#0b0e14",
+            background_color="#f0f0f0",
             text_select=True,
             resizable=True,
             fullscreen=False,

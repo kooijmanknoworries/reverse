@@ -110,6 +110,33 @@ Unpack to auto-extract ready archives (single or split) in `downloads/`,
 trying every password in a configurable list for encrypted archives.
 
 - Run: `python -m newzcrawl.app` (web UI on 127.0.0.1:8765).
-- Test: `python -m pytest newzcrawl/tests/ -q` (132 passing).
+- Test: `python -m pytest newzcrawl/tests/ -q` (150 passing).
+
+### Web UI (`web/static/index.html`)
+
+A classic NewsLeecher-style **tabbed** front end (single self-contained
+HTML+CSS+JS file, no build step, no framework). Major functions live in
+their **own tab/screen** (not one scrolling page), matching NewsLeecher
+V8.0 Beta 4: **Manager** (3-pane: Server List / Entire Group List /
+Articles), **Browse Groups**, **SuperSearch**, **Downloads** (queue),
+**Repairing**, **Extractor**, **Explorer**, **News & Log**, **Settings**.
+Each tab has its own ribbon-style toolbar (`.rbtools[data-tab]`) and the
+active one is toggled in `setTab()`. The status bar shows connection,
+space, groups, and queue totals. Tabs are switched via `#tabs` buttons;
+Alt+H collapses the Browse Groups list, Alt+F re-fetches groups.
+
+**UI contract** (checked by `tests/test_web.py::test_serves_index`): the
+file MUST keep `<title>NewzCrawl</title>` and a `btnNzbDownload` button
+(the NZB import dialog) plus a `btnDlImport` button (Downloads toolbar).
+The desktop "open with .nzb" path calls `window.__nzbLoaded(payload)` to
+pre-fill the import dialog.
+
+JS is plain ES with helper `$`/`$$`/`esc`/`api`/`post`/`toast`; state
+(subscriptions, selected group, bookmarks, recent searches, connection
+flag) persists in `localStorage` under the `nc_` prefix. To validate the
+UI against a live mock server, the test-suite `MockNNTPServer` can be run
+in-process (see `tests/test_web.py` fixtures) and the page loaded in a
+browser.
+
 - The original binaries (`nl_setup_beta.exe`, `reverse/Reverse.exe`) are
   analysis references only — do not modify or delete them.

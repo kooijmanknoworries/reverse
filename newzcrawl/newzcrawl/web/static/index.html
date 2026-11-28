@@ -5,508 +5,1342 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NewzCrawl</title>
 <style>
-  :root{
-    --bg:#0f1420; --panel:#161d2e; --panel2:#1c2438; --line:#263252;
-    --txt:#e8edf7; --dim:#8b98b8; --acc:#4da3ff; --acc2:#2f7fe0;
-    --ok:#39c07f; --warn:#e0b341; --err:#e05541; --mono:ui-monospace,Menlo,Consolas,monospace;
-  }
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--txt);
-       font:15px/1.5 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
-  header{display:flex;align-items:center;gap:16px;padding:14px 20px;
-         background:var(--panel);border-bottom:1px solid var(--line);
-         position:sticky;top:0;z-index:5;}
-  .logo{font-weight:700;font-size:19px;letter-spacing:.3px}
-  .logo span{color:var(--acc)}
-  .conn{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--dim)}
-  .dot{width:10px;height:10px;border-radius:50%;background:var(--err);display:inline-block}
-  .dot.on{background:var(--ok)}
-  nav{display:flex;gap:4px;padding:0 16px;background:var(--panel);
-     border-bottom:1px solid var(--line);overflow-x:auto}
-  nav button{background:none;border:none;color:var(--dim);font-size:14px;
-     padding:12px 14px;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}
-  nav button:hover{color:var(--txt)}
-  nav button.active{color:var(--txt);border-bottom-color:var(--acc);font-weight:600}
-  main{padding:20px;max-width:1100px;margin:0 auto}
-  section{display:none}
-  section.active{display:block}
-  h2{font-size:16px;margin:0 0 14px;color:var(--txt)}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;
-        padding:16px;margin-bottom:16px}
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
-  .stat{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:14px}
-  .stat .k{font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px}
-  .stat .v{font-size:20px;font-weight:600;margin-top:4px;word-break:break-word}
-  label{display:block;font-size:13px;color:var(--dim);margin:10px 0 4px}
-  input,select,textarea{width:100%;background:var(--bg);border:1px solid var(--line);
-     color:var(--txt);border-radius:6px;padding:9px 10px;font-size:14px}
-  textarea{font-family:var(--mono);font-size:12px;min-height:120px}
-  button.btn{background:var(--acc);border:none;color:#04121f;font-weight:600;
-     padding:9px 16px;border-radius:6px;cursor:pointer;font-size:14px}
-  button.btn:hover{background:var(--acc2)}
-  button.btn.ghost{background:transparent;color:var(--acc);border:1px solid var(--line)}
-  button.btn:disabled{opacity:.5;cursor:default}
-  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-  .row>label{margin:0}
-  table{width:100%;border-collapse:collapse;font-size:13px}
-  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);
-     white-space:nowrap;max-width:340px;overflow:hidden;text-overflow:ellipsis}
-  th{color:var(--dim);font-weight:600;position:sticky;top:0;background:var(--panel)}
-  td.num,th.num{text-align:right;font-family:var(--mono)}
-  .tag{font-size:11px;padding:2px 8px;border-radius:20px;font-weight:600}
-  .tag.ok{background:rgba(57,192,127,.15);color:var(--ok)}
-  .tag.warn{background:rgba(224,179,65,.15);color:var(--warn)}
-  .tag.err{background:rgba(224,85,65,.15);color:var(--err)}
-  .muted{color:var(--dim)}
-  .bar{height:6px;background:var(--bg);border-radius:4px;overflow:hidden;margin-top:8px}
-  .bar>i{display:block;height:100%;background:var(--acc);width:0}
-  .toast{position:fixed;bottom:20px;right:20px;background:var(--panel2);
-     border:1px solid var(--line);border-left:3px solid var(--acc);
-     padding:12px 16px;border-radius:8px;max-width:360px;font-size:13px;
-     opacity:0;transform:translateY(10px);transition:.25s;z-index:20}
-  .toast.show{opacity:1;transform:none}
-  .toast.err{border-left-color:var(--err)}
-  .hint{font-size:12px;color:var(--dim);margin-top:6px}
-  .switch{position:relative;display:inline-block;width:42px;height:24px}
-  .switch input{opacity:0;width:0;height:0}
-  .slider{position:absolute;inset:0;background:var(--bg);border:1px solid var(--line);
-     border-radius:24px;cursor:pointer;transition:.2s}
-  .slider:before{content:"";position:absolute;width:16px;height:16px;left:4px;top:3px;
-     background:var(--dim);border-radius:50%;transition:.2s}
-  input:checked+.slider{background:rgba(77,163,255,.25);border-color:var(--acc)}
-  input:checked+.slider:before{transform:translateX(18px);background:var(--acc)}
-  .mono{font-family:var(--mono)}
+:root{
+  --green:#0e7a3f; --green-dark:#0a5c30; --green-light:#e9f4ec;
+  --ink:#22303c; --dim:#5f6d7a; --line:#c9d2d9; --line-soft:#dde4e9;
+  --panel:#f4f6f8; --panel2:#eceff2; --head:#e4e9ee; --white:#fff;
+  --acc:#1272c4; --ok:#0e8a3c; --warn:#c77700; --err:#c62828;
+  --sel:#cfe3f7; --sel-ink:#0a3a66;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--panel);color:var(--ink);overflow:hidden;
+     font:13px/1.45 "Segoe UI",Tahoma,Verdana,sans-serif;}
+button{font:inherit;cursor:pointer}
+input,select,textarea{font:inherit;color:var(--ink)}
+.mono{font-family:Consolas,"Courier New",monospace}
+.muted{color:var(--dim)}
+.hidden{display:none!important}
+
+/* ---------- top: title + tab strip ---------- */
+#titlebar{display:flex;align-items:center;height:30px;padding:0 10px;
+  background:var(--white);border-bottom:1px solid var(--line-soft);}
+#titlebar .app{font-size:12px;font-weight:600;color:var(--dim);display:flex;
+  align-items:center;gap:7px;margin-right:14px;white-space:nowrap}
+#titlebar .app .cube{width:14px;height:14px;background:var(--green);
+  border-radius:2px;display:inline-block}
+#titlebar .conn{margin-left:auto;display:flex;align-items:center;gap:7px;
+  font-size:12px;color:var(--dim);white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;background:#d64541;display:inline-block}
+.dot.on{background:#27ae60}
+#tabs{display:flex;align-items:stretch;background:var(--white);
+  border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:thin}
+#tabs button{display:flex;flex-direction:column;align-items:center;gap:2px;
+  padding:7px 16px 6px;background:var(--green);color:#fff;border:none;
+  border-right:1px solid var(--green-dark);min-width:96px;font-size:12px;
+  line-height:1.2;white-space:nowrap}
+#tabs button:hover{background:#0f8a47}
+#tabs button.active{background:#fff;color:var(--green-dark);font-weight:600;
+  border-bottom:2px solid #fff;box-shadow:inset 0 3px 0 var(--green)}
+#tabs button .ic{font-size:15px;line-height:1}
+
+/* ---------- ribbon toolbar ---------- */
+#ribbon{display:flex;align-items:center;gap:1px;padding:6px 10px;
+  background:var(--white);border-bottom:1px solid var(--line);overflow-x:auto;
+  scrollbar-width:thin;min-height:52px}
+.rb{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:none;border:1px solid transparent;padding:3px 9px;min-width:64px;
+  font-size:11px;color:var(--ink);border-radius:2px;white-space:nowrap}
+.rb .ic{font-size:17px;line-height:1.15;margin-bottom:1px}
+.rb:hover{background:var(--green-light);border-color:#bfe0cc}
+.rb:disabled{color:#b6c0c8;cursor:default;background:none}
+.rb:disabled:hover{background:none;border-color:transparent}
+.rb.accent .ic{color:var(--acc)}
+.sep{width:1px;align-self:stretch;background:var(--line);margin:2px 8px;flex:none}
+.grow{flex:1}
+.rb input[type=text],.rb select{width:210px;padding:4px 7px;border:1px solid var(--line);
+  background:#fff;border-radius:2px;font-size:12px}
+.rb input[type=text]:focus,.rb select:focus{outline:1px solid var(--acc)}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;
+  border:1px solid var(--line);background:var(--white);border-radius:2px;
+  font-size:12px;color:var(--ink)}
+.chip:hover{background:var(--green-light)}
+.chip b{font-weight:600}
+
+/* ---------- body / split panes ---------- */
+#body{display:flex;flex-direction:column;height:calc(100vh - 118px)}
+.screen{display:none;flex:1;min-height:0;padding:8px 10px;gap:8px}
+.screen.active{display:flex}
+.pane{background:var(--white);border:1px solid var(--line);display:flex;
+  flex-direction:column;min-height:0;min-width:0}
+.pane .ph{background:var(--head);border-bottom:1px solid var(--line-soft);
+  padding:4px 8px;font-size:11px;font-weight:600;color:var(--dim);
+  text-transform:uppercase;letter-spacing:.4px;flex:none;display:flex;
+  align-items:center;gap:8px}
+.pane .pb{flex:1;overflow:auto;min-height:0}
+.split-h{display:flex;flex:1;min-height:0;gap:8px}
+.split-h>.pane{flex:1}
+.w28{flex:0 0 28%}
+.w40{flex:0 0 40%}
+
+/* ---------- lists / tables ---------- */
+table.grid{width:100%;border-collapse:collapse;font-size:12px}
+table.grid th{position:sticky;top:0;background:var(--head);
+  border-bottom:1px solid var(--line);color:var(--dim);font-weight:600;
+  text-align:left;padding:4px 8px;font-size:11px;z-index:1;white-space:nowrap}
+table.grid td{border-bottom:1px solid var(--line-soft);padding:4px 8px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:420px}
+table.grid tr:hover td{background:#f2f8f4}
+table.grid tr.sel td{background:var(--sel);color:var(--sel-ink)}
+table.grid tr.sel td a{color:var(--sel-ink)}
+td.num,th.num{text-align:right;font-family:Consolas,monospace}
+ul.plain{list-style:none;margin:0;padding:2px}
+ul.plain li{display:flex;align-items:center;gap:6px;padding:3px 8px;
+  font-size:12px;border-bottom:1px solid #f0f3f5;cursor:pointer;white-space:nowrap}
+ul.plain li:hover{background:#f2f8f4}
+ul.plain li.sel{background:var(--sel);color:var(--sel-ink)}
+ul.plain li .chk{width:12px;height:12px;border:1px solid #9fb0bc;background:#fff;
+  flex:none;display:flex;align-items:center;justify-content:center;
+  font-size:10px;color:#fff;border-radius:1px}
+ul.plain li.on .chk{background:var(--green);border-color:var(--green)}
+ul.plain li .meta{margin-left:auto;color:var(--dim);font-size:11px}
+
+/* ---------- status bar ---------- */
+#status{display:flex;align-items:center;height:26px;padding:0 8px;gap:0;
+  background:var(--white);border-top:1px solid var(--line);font-size:12px;
+  color:var(--ink);flex:none}
+#status .cell{padding:0 12px;border-right:1px solid var(--line-soft);
+  white-space:nowrap;display:flex;align-items:center;gap:6px;height:100%}
+#status .cell.grow{flex:1;border-right:none}
+#status .green{color:var(--green-dark)}
+#status .ver{margin-left:auto;color:var(--dim);padding-left:12px;
+  border-left:1px solid var(--line-soft)}
+
+/* ---------- bits ---------- */
+.tag{font-size:10px;padding:1px 7px;border-radius:2px;font-weight:600;
+  background:var(--panel2);color:var(--dim);border:1px solid var(--line)}
+.tag.ok{background:#e2f3e8;color:var(--ok);border-color:#bfe0cc}
+.tag.warn{background:#fdf3e0;color:var(--warn);border-color:#f0ddb0}
+.tag.err{background:#fdeaea;color:var(--err);border-color:#f2c4c4}
+.tag.run{background:#e3eefb;color:var(--acc);border-color:#bcd7f2}
+.btn{background:#e8ecf0;border:1px solid #b9c4cd;color:var(--ink);
+  padding:5px 14px;border-radius:2px;font-size:12px}
+.btn:hover{background:#f4f8fb;border-color:#8fa5b5}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.primary{background:var(--green);border-color:var(--green-dark);color:#fff}
+.btn.primary:hover{background:#0f8a47}
+.empty{color:#a8b4bd;font-size:12px;padding:26px;text-align:center;
+  border:1px dashed var(--line);margin:10px;border-radius:2px}
+.hint{font-size:11px;color:var(--dim)}
+.toast{position:fixed;bottom:38px;right:14px;background:#fff;
+  border:1px solid var(--line);border-left:3px solid var(--green);
+  padding:10px 16px;font-size:12px;box-shadow:0 3px 10px rgba(20,40,60,.15);
+  max-width:380px;opacity:0;transform:translateY(8px);transition:.2s;z-index:30}
+.toast.show{opacity:1;transform:none}
+.toast.err{border-left-color:var(--err)}
+.modal-bg{position:fixed;inset:0;background:rgba(30,45,60,.35);z-index:20;
+  display:flex;align-items:center;justify-content:center}
+.modal{background:#fff;border:1px solid #9fb0bc;box-shadow:0 8px 30px rgba(0,0,0,.25);
+  width:540px;max-width:92vw;max-height:84vh;display:flex;flex-direction:column}
+.modal .mh{background:var(--green);color:#fff;padding:8px 12px;font-size:13px;
+  font-weight:600;display:flex;align-items:center}
+.modal .mh .x{margin-left:auto;background:none;border:none;color:#fff;
+  font-size:16px;line-height:1;padding:0 4px}
+.modal .mb{padding:14px;overflow:auto}
+.modal .mf{padding:10px 14px;border-top:1px solid var(--line-soft);
+  display:flex;justify-content:flex-end;gap:8px;background:var(--panel)}
+.fld{margin-bottom:12px}
+.fld label{display:block;font-size:11px;font-weight:600;color:var(--dim);
+  margin-bottom:4px}
+.fld input[type=text],.fld input[type=password],.fld input[type=number],
+.fld select{width:100%;padding:6px 8px;border:1px solid var(--line);
+  background:#fff;border-radius:2px;font-size:12px}
+.fld input:focus{outline:1px solid var(--acc)}
+.fld .row{display:flex;gap:10px}
+.fld .row>div{flex:1}
+.chk{display:flex;align-items:center;gap:7px;font-size:12px;margin:8px 0}
+.chk input{width:14px;height:14px}
+.bar{height:4px;background:#e2e8ee;border-radius:2px;overflow:hidden;margin-top:4px}
+.bar>i{display:block;height:100%;background:var(--green);width:0;transition:width .3s}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid #b9c4cd;
+  border-top-color:var(--green);border-radius:50%;animation:sp 1s linear infinite;
+  vertical-align:-2px}
+@keyframes sp{to{transform:rotate(360deg)}}
+kbd{background:#eef1f4;border:1px solid #cdd6dd;border-bottom-width:2px;
+  border-radius:3px;padding:0 4px;font-size:11px;font-family:Consolas,monospace}
 </style>
 </head>
 <body>
-<header>
-  <div class="logo">Newz<span>Crawl</span></div>
-  <div class="conn">
-    <span id="connHost" class="mono"></span>
-    <span class="dot" id="connDot"></span>
-    <span id="connState">disconnected</span>
+
+<div id="titlebar">
+  <span class="app"><span class="cube"></span>NewzCrawl</span>
+  <span class="conn">
+    <span id="tbHost" class="mono"></span>
+    <span class="dot" id="tbDot"></span>
+    <span id="tbState">disconnected</span>
+  </span>
+</div>
+<div id="tabs">
+  <button data-tab="manager" class="active"><span class="ic">&#9776;</span>Manager</button>
+  <button data-tab="groups"><span class="ic">&#128218;</span>Browse Groups</button>
+  <button data-tab="search"><span class="ic">&#128269;</span>SuperSearch</button>
+  <button data-tab="downloads"><span class="ic">&#11015;</span>Downloads</button>
+  <button data-tab="repairing"><span class="ic">&#9851;</span>Repairing</button>
+  <button data-tab="extract"><span class="ic">&#128230;</span>Extractor</button>
+  <button data-tab="explorer"><span class="ic">&#128194;</span>Explorer</button>
+  <button data-tab="log"><span class="ic">&#9998;</span>News &amp; Log</button>
+  <button data-tab="settings"><span class="ic">&#9881;</span>Settings</button>
+</div>
+
+<div id="ribbon">
+
+  <div class="rbtools" data-tab="manager">
+    <button class="rb" id="btnConnect"><span class="ic">&#128274;</span>Connect</button>
+    <button class="rb" id="btnDisconnect"><span class="ic">&#128268;</span>Disconnect</button>
+    <span class="sep"></span>
+    <button class="rb" id="btnAddServer"><span class="ic">&#43;</span>Add Server</button>
+    <button class="rb" id="btnEditServer"><span class="ic">&#9998;</span>Edit Server</button>
+    <button class="rb" id="btnTestServer"><span class="ic">&#9203;</span>Test</button>
   </div>
-</header>
-<nav id="nav">
-  <button data-tab="dashboard" class="active">Dashboard</button>
-  <button data-tab="nzb">NZB</button>
-  <button data-tab="groups">Groups</button>
-  <button data-tab="search">Search</button>
-  <button data-tab="repair">Repair</button>
-  <button data-tab="extract">Extract</button>
-  <button data-tab="settings">Settings</button>
-</nav>
-<main>
 
-  <section id="tab-dashboard" class="active">
-    <h2>Connection &amp; Status</h2>
-    <div class="grid" id="dashStats"></div>
-    <div class="card" style="margin-top:16px">
-      <div class="row">
-        <button class="btn" id="btnConnect">Test &amp; Connect</button>
-        <span id="connectMsg" class="muted"></span>
-      </div>
-    </div>
-  </section>
+  <div class="rbtools hidden" data-tab="groups">
+    <button class="rb" id="btnFetchGroups"><span class="ic">&#8645;</span>Fetch Group List</button>
+    <span class="sep"></span>
+    <label class="chip">Search Group List
+      <input type="text" id="grpFilter" placeholder="e.g. alt.binaries"></label>
+    <button class="rb" id="btnGroupsGo"><span class="ic">&#8627;</span>Go</button>
+    <span class="grow"></span>
+    <button class="rb" id="btnGrpSub"><span class="ic">&#10003;</span>Subscribe</button>
+    <button class="rb" id="btnGrpUnsub"><span class="ic">&#10007;</span>Unsubscribe</button>
+    <button class="rb" id="btnGrpRefresh"><span class="ic">&#8635;</span>Refresh Headers</button>
+  </div>
 
-  <section id="tab-nzb">
-    <h2>Import &amp; Download NZB</h2>
-    <div class="card">
-      <label>Paste NZB XML, or choose a file</label>
-      <div class="row">
-        <input type="file" id="nzbFile" accept=".nzb,.xml" style="max-width:340px">
-        <button class="btn" id="btnLoadFile">Load file</button>
-      </div>
-      <textarea id="nzbXml" placeholder="&lt;nzb&gt; ... &lt;/nzb&gt;"></textarea>
-      <div class="row" style="margin-top:12px">
-        <button class="btn" id="btnDownload">Download now</button>
-        <span id="dlMsg" class="muted"></span>
-      </div>
-      <div class="bar"><i id="dlBar"></i></div>
-    </div>
-    <div class="card">
-      <h2 style="margin-top:0">Results</h2>
-      <div id="dlResults" class="muted">No downloads yet.</div>
-    </div>
-  </section>
+  <div class="rbtools hidden" data-tab="search">
+    <label class="chip">Enter Search Query
+      <input type="text" id="srchQ" placeholder='e.g. "The Matrix" from:anon' style="width:280px"></label>
+    <span class="sep"></span>
+    <label class="chip">Max Days
+      <select id="srchMaxDays">
+        <option value="1">1</option><option value="7">7</option>
+        <option value="30">30</option><option value="90" selected>90</option>
+        <option value="365">365</option><option value="3250">3250</option>
+      </select></label>
+    <button class="rb accent" id="btnSearch"><span class="ic">&#128269;</span>Search</button>
+    <span class="grow"></span>
+    <label class="chip"><input type="checkbox" id="srchHideSeen">Hide Seen</label>
+    <span class="hint" id="srchGroupsHint" style="align-self:center"></span>
+  </div>
 
-  <section id="tab-groups">
-    <h2>Group Browser</h2>
-    <div class="card">
-      <div class="row">
-        <input type="text" id="grpFilter" placeholder="filter, e.g. alt.binaries" style="max-width:340px">
-        <button class="btn" id="btnGroups">List groups</button>
-      </div>
-      <div class="hint" id="grpCount"></div>
-    </div>
-    <div class="card">
-      <div class="row">
-        <input type="text" id="grpName" placeholder="newsgroup name" style="max-width:340px">
-        <input type="number" id="grpWindow" value="100" style="max-width:110px" min="1">
-        <button class="btn" id="btnHeaders">Show recent headers</button>
-      </div>
-      <div style="margin-top:12px;max-height:420px;overflow:auto">
-        <table id="hdrTable"><thead><tr>
-          <th>#</th><th>Subject</th><th>From</th><th>Bytes</th></tr></thead>
-          <tbody></tbody></table>
-      </div>
-    </div>
-  </section>
+  <div class="rbtools hidden" data-tab="downloads">
+    <button class="rb" id="btnDlResume"><span class="ic">&#9654;</span>Resume</button>
+    <button class="rb" id="btnDlPause"><span class="ic">&#10074;&#10074;</span>Pause</button>
+    <span class="sep"></span>
+    <button class="rb" id="btnDlUp"><span class="ic">&#8593;</span>Up</button>
+    <button class="rb" id="btnDlDown"><span class="ic">&#8595;</span>Down</button>
+    <button class="rb" id="btnDlTop"><span class="ic">&#8679;</span>Top</button>
+    <button class="rb" id="btnDlBottom"><span class="ic">&#8680;</span>Bottom</button>
+    <span class="sep"></span>
+    <label class="chip">Search Download Queue
+      <input type="text" id="dlFilter" placeholder="filter"></label>
+    <span class="grow"></span>
+    <button class="rb" id="btnDlClear"><span class="ic">&#10005;</span>Clear</button>
+    <button class="rb accent" id="btnDlImport"><span class="ic">&#11015;</span>Import NZB</button>
+  </div>
 
-  <section id="tab-search">
-    <h2>Local Header Search</h2>
-    <div class="card">
-      <div class="row">
-        <input type="text" id="srchQ" placeholder='e.g. "The Matrix" from:anon groups:alt.binaries' style="max-width:560px">
-        <button class="btn" id="btnSearch">Search</button>
-      </div>
-      <div class="hint">Case-insensitive. <span class="mono">from:</span> filters the
-        poster, <span class="mono">groups:</span> restricts newsgroups (comma-separated).
-        Searches recent headers on the connected server.</div>
-      <div style="margin-top:12px;max-height:440px;overflow:auto">
-        <table id="srchTable"><thead><tr>
-          <th>Group</th><th>#</th><th>Subject</th><th>From</th><th class="num">Bytes</th>
-          </tr></thead><tbody></tbody></table>
-      </div>
-    </div>
-  </section>
+  <div class="rbtools hidden" data-tab="repairing">
+    <button class="rb" id="btnRepairScan"><span class="ic">&#9851;</span>Verify &amp; Repair</button>
+    <span class="grow"></span>
+    <label class="chip"><input type="checkbox" id="repairAuto">Auto-repair monitor</label>
+    <span class="hint" id="repairStatus" style="align-self:center"></span>
+  </div>
 
-  <section id="tab-repair">
-    <h2>PAR2 Repair</h2>
-    <div class="card">
-      <div class="row">
-        <label class="switch" style="margin:0">
-          <input type="checkbox" id="repairAuto"><span class="slider"></span>
-        </label>
-        <strong>Auto-repair watcher</strong>
-        <span class="hint" id="repairAutoHint">periodically scans downloads/ and
-          repairs incomplete PAR2 sets</span>
-      </div>
-      <div class="row" style="margin-top:12px">
-        <button class="btn ghost" id="btnRepairScan">Scan &amp; repair now</button>
-        <span id="repairMsg" class="muted"></span>
-      </div>
-      <div class="hint">Requires <span class="mono">par2cmdline</span> in
-        <span class="mono">tools/par2/</span> (path configurable in Settings).</div>
-    </div>
-    <div class="card">
-      <h2 style="margin-top:0">Repair log</h2>
-      <div id="repairLog" class="muted">No actions yet.</div>
-    </div>
-  </section>
+  <div class="rbtools hidden" data-tab="extract">
+    <button class="rb" id="btnExtractScan"><span class="ic">&#128230;</span>Scan &amp; Extract</button>
+    <button class="rb" id="btnExtractOpen"><span class="ic">&#128194;</span>Open Folder</button>
+    <span class="grow"></span>
+    <label class="chip"><input type="checkbox" id="extractAuto">Auto-extract monitor</label>
+    <span class="hint" id="extractPwCount" style="align-self:center"></span>
+  </div>
 
-  <section id="tab-extract">
-    <h2>Extract &amp; Unpack</h2>
-    <div class="card">
-      <div class="row">
-        <label class="switch" style="margin:0">
-          <input type="checkbox" id="extractAuto"><span class="slider"></span>
-        </label>
-        <strong>Auto-extract monitor</strong>
-        <span class="hint" id="extractAutoHint">watches downloads/ and extracts
-          archives as soon as they are complete</span>
-      </div>
-      <div class="row" style="margin-top:12px">
-        <button class="btn ghost" id="btnExtractScan">Scan &amp; extract now</button>
-        <span id="extractMsg" class="muted"></span>
-        <span class="muted" id="extractPwCount"></span>
-      </div>
-      <div class="hint">Uses the bundled <span class="mono">Unpack</span> tool
-        (<span class="mono">tools/unpack/</span>) to extract zip / 7z / rar and,
-        for encrypted archives, to try every password in your password list
-        (set <span class="mono">password_list_path</span> in Settings). Downloads
-        that finish as archives are extracted automatically.</div>
-    </div>
-    <div class="card">
-      <h2 style="margin-top:0">Archives in downloads/</h2>
-      <table id="exTable"><thead><tr>
-        <th>Archive</th><th>Size</th><th style="width:90px"></th>
-      </tr></thead><tbody></tbody></table>
-      <div id="exArchEmpty" class="muted">No archives yet.</div>
-    </div>
-    <div class="card">
-      <h2 style="margin-top:0">Extraction log</h2>
-      <div id="extractLog" class="muted">No actions yet.</div>
-    </div>
-  </section>
+  <div class="rbtools hidden" data-tab="explorer">
+    <button class="rb" id="btnExpUp"><span class="ic">&#8599;</span>Up</button>
+    <button class="rb" id="btnExpRoot"><span class="ic">&#127968;</span>Data Root</button>
+    <span class="sep"></span>
+    <label class="chip"><input type="text" id="expPath" readonly style="width:300px"></label>
+    <span class="grow"></span>
+    <button class="rb" id="btnExpDel"><span class="ic">&#128465;</span>Delete</button>
+    <button class="rb" id="btnExpRefresh"><span class="ic">&#8635;</span>Refresh</button>
+  </div>
 
-  <section id="tab-settings">
-    <h2>Settings</h2>
-    <div class="card">
-      <div id="settingsForm"></div>
-      <div class="row" style="margin-top:16px">
-        <button class="btn" id="btnSaveSettings">Save settings</button>
-        <span id="saveMsg" class="muted"></span>
+  <div class="rbtools hidden" data-tab="log">
+    <label class="chip">Filter
+      <input type="text" id="logFilter" placeholder="filter log"></label>
+    <span class="grow"></span>
+    <button class="rb" id="btnLogClear"><span class="ic">&#10005;</span>Clear Log</button>
+  </div>
+
+  <div class="rbtools hidden" data-tab="settings">
+    <span class="hint" style="align-self:center;padding:0 6px">
+      Settings are saved to <span class="mono">settings.json</span> in your data folder (portable: next to the app).</span>
+  </div>
+
+</div>
+
+<div id="body">
+
+  <!-- ================= MANAGER ================= -->
+  <div class="screen active" id="scr-manager">
+    <div class="split-h">
+      <div class="pane w28">
+        <div class="ph">Server List
+          <span style="margin-left:auto;text-transform:none;font-weight:400" id="srvCount"></span></div>
+        <div class="pb"><ul class="plain" id="srvList"></ul></div>
+        <div style="border-top:1px solid var(--line-soft);padding:5px 8px;
+                    font-size:12px;color:var(--dim);flex:none">
+          Leeched in Total : <span id="mgrLeeched" class="mono">0 B</span>
+        </div>
+      </div>
+      <div class="pane w40">
+        <div class="ph">Entire Group List
+          <span style="margin-left:auto;text-transform:none;font-weight:400" id="grpCount"></span></div>
+        <div class="pb" id="grpPaneBody">
+          <div class="empty">Fetch Group List (toolbar) to load the server&rsquo;s groups.<br>
+          Then double-click a group to browse its latest articles.</div>
+        </div>
+      </div>
+      <div class="pane">
+        <div class="ph">Articles
+          <span style="margin-left:auto;text-transform:none;font-weight:400" id="mgrArtCount"></span></div>
+        <div class="pb" id="mgrArtBody">
+          <div class="empty">Select a group and press <b>Refresh Headers</b>
+          (Browse Groups tab) to see recent articles.</div>
+        </div>
       </div>
     </div>
-  </section>
-</main>
+  </div>
+
+  <!-- ================= BROWSE GROUPS ================= -->
+  <div class="screen" id="scr-groups">
+    <div class="split-h">
+      <div class="pane w28">
+        <div class="ph">Group List
+          <span style="margin-left:auto;text-transform:none;font-weight:400" id="grpCount2"></span></div>
+        <div class="pb"><ul class="plain" id="grpList"></ul></div>
+      </div>
+      <div class="pane">
+        <div class="ph">Articles in <span id="grpBrowseName" class="mono"
+          style="text-transform:none;letter-spacing:0"></span>
+          <span style="margin-left:auto;text-transform:none;font-weight:400" id="grpArtCount"></span></div>
+        <div class="pb" id="grpArtBody">
+          <div class="empty">Select a group on the left, then press <b>Refresh Headers</b>.
+          &nbsp;Tip: press <kbd>Alt</kbd>+<kbd>H</kbd> to collapse / expand the group list panel.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= SUPERSEARCH ================= -->
+  <div class="screen" id="scr-search">
+    <div class="split-h">
+      <div class="pane w28">
+        <div class="ph">Searches</div>
+        <div class="pb"><ul class="plain" id="srchTree">
+          <li data-s="bookmarks">&#128278; My Bookmarks <span class="meta" id="bmCount">( 0 )</span></li>
+          <li data-s="recent">&#128260; Recent Searches</li>
+        </ul></div>
+      </div>
+      <div class="pane">
+        <div class="ph">Results
+          <span style="margin-left:auto;text-transform:none;font-weight:400" id="srchCount"></span></div>
+        <div class="pb" id="srchBody">
+          <div class="empty">SuperSearch scans the recent headers of your
+          subscribed groups (or the group you picked in Browse Groups).<br><br>
+          <b>Tips:</b> wrap exact phrases in quotes &middot; <span class="mono">from:name</span>
+          filters the poster &middot; pick &ldquo;My Bookmarks&rdquo; or a recent search on the left to re-run it.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= DOWNLOADS ================= -->
+  <div class="screen" id="scr-downloads">
+    <div class="pane" style="flex:1">
+      <div class="ph">Download Queue
+        <span style="margin-left:auto;text-transform:none;font-weight:400" id="dlCount"></span></div>
+      <div class="pb" id="dlBody">
+        <table class="grid" id="dlTable"><thead><tr>
+          <th style="width:26px"></th>
+          <th>Subject</th><th class="num">Size</th><th style="width:120px">Status</th>
+          <th class="num" style="width:70px">Parts</th><th style="width:150px">Group</th>
+          <th style="width:150px">Poster</th>
+        </tr></thead><tbody></tbody></table>
+        <div class="empty" id="dlEmpty">Queue is empty. Import an NZB to start downloading
+        (toolbar, <b>Import NZB</b>).</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= REPAIRING ================= -->
+  <div class="screen" id="scr-repairing">
+    <div class="pane" style="flex:1">
+      <div class="ph">PAR2 Repair
+        <span style="margin-left:auto;text-transform:none;font-weight:400" id="repSummary"></span></div>
+      <div class="pb" id="repBody">
+        <div class="empty">Press <b>Verify &amp; Repair</b> to scan <span class="mono">downloads/</span>
+        for PAR2 sets and fix incomplete files. Enable the auto-repair monitor (toolbar) to
+        scan continuously.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= EXTRACTOR ================= -->
+  <div class="screen" id="scr-extract">
+    <div class="split-h">
+      <div class="pane w40">
+        <div class="ph">Archives in downloads/</div>
+        <div class="pb" id="exArchBody">
+          <table class="grid"><thead><tr>
+            <th>Archive</th><th class="num">Size</th><th style="width:90px"></th>
+          </tr></thead><tbody id="exArchRows"></tbody></table>
+          <div class="empty hidden" id="exArchEmpty">No archives yet.</div>
+        </div>
+      </div>
+      <div class="pane">
+        <div class="ph">Extraction Log</div>
+        <div class="pb" id="exLogBody">
+          <div class="empty" id="exLogEmpty">No extraction actions yet.
+          Archives that finish downloading are extracted automatically
+          (the bundled Unpack tool tries every password in your list).</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= EXPLORER ================= -->
+  <div class="screen" id="scr-explorer">
+    <div class="pane" style="flex:1">
+      <div class="ph">Files <span class="mono" style="text-transform:none;letter-spacing:0"
+        id="expCrumb"></span></div>
+      <div class="pb" id="expBody">
+        <table class="grid" id="expTable"><thead><tr>
+          <th>Name</th><th class="num" style="width:110px">Size</th>
+          <th style="width:150px">Modified</th>
+        </tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= NEWS & LOG ================= -->
+  <div class="screen" id="scr-log">
+    <div class="pane" style="flex:1">
+      <div class="ph">News &amp; Log</div>
+      <div class="pb" id="logBody"><div class="empty" id="logEmpty"></div></div>
+    </div>
+  </div>
+
+  <!-- ================= SETTINGS ================= -->
+  <div class="screen" id="scr-settings">
+    <div class="pane" style="flex:1">
+      <div class="ph">Settings</div>
+      <div class="pb" id="settingsBody"></div>
+    </div>
+  </div>
+
+</div>
+
+<div id="status">
+  <span class="cell" id="stConn">[ Disconnected ]</span>
+  <span class="cell" id="stSpace">Space : 0.00 GB</span>
+  <span class="cell" id="stGroups"></span>
+  <span class="cell" id="stQueue"></span>
+  <span class="ver" id="stVer">NewzCrawl</span>
+</div>
+
 <div class="toast" id="toast"></div>
 
-<script>
-const $ = s => document.querySelector(s);
-const $$ = s => document.querySelectorAll(s);
-const toast = (msg, err=false) => {
-  const t = $("#toast"); t.textContent = msg; t.className = "toast show" + (err?" err":"");
-  clearTimeout(t._t); t._t = setTimeout(()=>t.classList.remove("show"), 4200);
-};
-async function api(path, opts={}){
-  const res = await fetch(path, opts);
-  let data; try{ data = await res.json(); }catch(e){ data = {}; }
-  if(!res.ok || data.error) throw new Error(data.error || ("HTTP "+res.status));
-  return data;
-}
-const fmtB = n => { n=+n||0;
-  if(n<1024) return n+" B";
-  const u=["KB","MB","GB","TB"]; let i=-1;
-  do{ n/=1024; i++; }while(n>=1024 && i<u.length-1);
-  return n.toFixed(n<10?2:1)+" "+u[i]; };
+<!-- ================= dialogs ================= -->
+<div class="modal-bg hidden" id="dlgNzb">
+  <div class="modal">
+    <div class="mh">Import NZB <button class="x" data-close="dlgNzb">&times;</button></div>
+    <div class="mb">
+      <div class="fld">
+        <label>NZB file</label>
+        <div class="row">
+          <div><input type="file" id="nzbFile" accept=".nzb,.xml"></div>
+          <div style="align-self:flex-end"><button class="btn" id="btnNzbLoad">Load file</button></div>
+        </div>
+      </div>
+      <div class="fld">
+        <label>&hellip;or paste NZB XML</label>
+        <textarea id="nzbXml" rows="8" style="width:100%;font-family:Consolas,monospace;
+          font-size:11px;border:1px solid var(--line);border-radius:2px;padding:6px"
+          placeholder="<nzb> ... </nzb>"></textarea>
+      </div>
+      <div class="hint" id="nzbMsg"></div>
+    </div>
+    <div class="mf">
+      <button class="btn" data-close="dlgNzb">Cancel</button>
+      <button class="btn primary" id="btnNzbDownload">Download</button>
+    </div>
+  </div>
+</div>
 
-$$("#nav button").forEach(b=>b.onclick=()=>{
-  $$("#nav button").forEach(x=>x.classList.remove("active"));
-  b.classList.add("active");
-  $$("#main section").forEach(s=>s.classList.remove("active"));
-  $("#tab-"+b.dataset.tab).classList.add("active");
-  if(b.dataset.tab==="settings") loadSettings();
+<div class="modal-bg hidden" id="dlgServer">
+  <div class="modal" style="width:600px">
+    <div class="mh">Usenet Server Setup <span id="srvDlgTitle" style="font-weight:400"></span>
+      <button class="x" data-close="dlgServer">&times;</button></div>
+    <div class="mb">
+      <div style="background:var(--green);color:#fff;padding:12px 14px;margin:-2px 0 14px;border-radius:2px">
+        <div style="font-size:16px;font-weight:600">&#128451; Usenet Server Setup</div>
+        <div style="font-size:12px;opacity:.9">Enter details about the Usenet server here &hellip;</div>
+      </div>
+      <div class="fld">
+        <div class="row">
+          <div style="flex:2">
+            <label>Server Address :</label>
+            <input type="text" id="srvHost" placeholder="news.example.org">
+          </div>
+          <div>
+            <label>Port :</label>
+            <select id="srvPort">
+              <option value="119">119</option>
+              <option value="80">80</option>
+              <option value="443" selected>443</option>
+              <option value="535">535</option>
+              <option value="563">563</option>
+              <option value="8080">8080</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="fld"><label>Choose a Server Nickname :</label>
+        <input type="text" id="srvNick" placeholder="my news server"></div>
+      <div class="chk"><input type="checkbox" id="srvSSL" checked> Use Encrypted Server Connections ( SSL )</div>
+      <div style="border-top:1px solid var(--line-soft);margin:10px 0"></div>
+      <div class="fld">
+        <div class="chk" style="margin-top:0"><input type="checkbox" id="srvAuth" checked> Server Requires Login</div>
+        <div class="row">
+          <div><label>Username :</label><input type="text" id="srvUser" autocomplete="off"></div>
+          <div><label>Password :</label><input type="password" id="srvPass" autocomplete="off"></div>
+        </div>
+      </div>
+    </div>
+    <div class="mf">
+      <button class="btn" id="btnSrvTest">Test</button>
+      <button class="btn" data-close="dlgServer">Cancel</button>
+      <button class="btn primary" id="btnSrvSave">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const esc = s => String(s ?? "").replace(/[&<>"']/g,
+  c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+
+function toast(msg, err=false){
+  const t = $("#toast"); t.textContent = msg;
+  t.className = "toast show" + (err?" err":"");
+  clearTimeout(toast._t); toast._t = setTimeout(()=>t.className="toast", 3500);
+}
+async function api(path, opts={}){
+  const r = await fetch(path, opts);
+  let j = null; try{ j = await r.json(); }catch(e){}
+  if(!r.ok) throw new Error((j && (j.error || j.detail)) || r.status);
+  return j;
+}
+const post = (path, body) => api(path, {method:"POST",
+  headers:{"Content-Type":"application/json"}, body: JSON.stringify(body||{})});
+
+const UNITS = ["B","KB","MB","GB","TB"];
+function fmtB(n){
+  n = Number(n)||0; let i = 0;
+  while(n >= 1024 && i < UNITS.length-1){ n /= 1024; i++; }
+  return n.toFixed(n>=100||i===0?0:2) + " " + UNITS[i];
+}
+function fmtAge(s){
+  if(!s) return "";
+  const d = new Date(s); if(isNaN(d)) return s;
+  const s2 = (Date.now()-d.getTime())/1000;
+  if(s2 < 3600) return Math.max(1,Math.round(s2/60)) + " min";
+  if(s2 < 86400) return Math.round(s2/3600) + " h";
+  if(s2 < 86400*31) return Math.round(s2/86400) + " d";
+  return Math.round(s2/86400/12) + " mo";
+}
+
+/* ---------------- log ---------------- */
+const LOG = [];
+function log(msg, cls=""){
+  LOG.push({t: new Date(), msg, cls});
+  if(LOG.length > 800) LOG.shift();
+  renderLog();
+}
+function renderLog(){
+  const f = ($("#logFilter").value||"").toLowerCase();
+  const rows = LOG.filter(l => !f || l.msg.toLowerCase().includes(f));
+  const last = rows.slice(-400).map(l =>
+    `<div style="padding:2px 10px;font-size:12px;white-space:nowrap;overflow:hidden;` +
+    `text-overflow:ellipsis;font-family:Consolas,monospace;color:${
+      l.cls==="err"?"var(--err)":(l.cls==="ok"?"var(--ok)":"var(--ink)")}">` +
+    `[${l.t.toLocaleTimeString()}] ${esc(l.msg)}</div>`).join("");
+  const box = $("#logBody");
+  box.innerHTML = rows.length
+    ? `<div style="padding:6px 0">${last}</div>`
+    : `<div class="empty" id="logEmpty"></div>`;
+  box.scrollTop = box.scrollHeight;
+}
+$("#btnLogClear").onclick = ()=>{ LOG.length = 0; renderLog(); };
+$("#logFilter").oninput = renderLog;
+
+/* ---------------- tabs ---------------- */
+const TABS = ["manager","groups","search","downloads","repairing","extract",
+              "explorer","log","settings"];
+let curTab = "manager";
+function setTab(t){
+  curTab = t;
+  $$("#tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab===t));
+  $$(".rbtools").forEach(el => el.classList.toggle("hidden", el.dataset.tab!==t));
+  $$(".screen").forEach(s => s.classList.toggle("active", s.id==="scr-"+t));
+  if(t==="downloads") queuePoll();
+  if(t==="explorer") filesGo(expState.path);
+  if(t==="log") renderLog();
+}
+$$("#tabs button").forEach(b => b.onclick = ()=>setTab(b.dataset.tab));
+document.addEventListener("keydown", e=>{
+  if(e.altKey && e.code==="KeyH"){
+    const p = $("#scr-groups .w28");
+    p.style.display = p.style.display==="none" ? "" : "none";
+  }
+  if(e.altKey && e.code==="KeyF"){ e.preventDefault(); $("#btnFetchGroups").click(); }
 });
 
-async function loadStatus(){
-  try{
-    const s = await api("/api/status");
-    const rows = [
-      ["Server", `${s.host}:${s.port}`],
-      ["Status", s.connected?"connected":"disconnected"],
-      ["Search", s.search],
-      ["Auto-repair", s.auto_repair?"on":"off"],
-      ["PAR2 tool", s.par2_available?"available":"missing"],
-      ["Auto-extract", s.extract_monitor?"on":"off"],
-      ["Unpack tool", s.unpack_available?"available":"missing"],
-      ["Downloads dir", s.downloads_dir||"-"],
-      ["Error", s.last_error||"-"],
-    ];
-    $("#dashStats").innerHTML = rows.map(([k,v])=>
-      `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("");
-    $("#connHost").textContent = `${s.host}:${s.port}`;
-    $("#connDot").classList.toggle("on", !!s.connected);
-    $("#connState").textContent = s.connected?"connected":"disconnected";
-    $("#repairAuto").checked = !!s.auto_repair;
-    $("#extractAuto").checked = !!s.extract_monitor;
-  }catch(e){}
+/* ---------------- status bar ---------------- */
+async function refreshStatus(){
+  let s;
+  try{ s = await api("/api/status"); }catch(e){ return; }
+  const connected = s.connected && !LS("disconnected");
+  const host = s.host + ":" + s.port;
+  $("#tbHost").textContent = host;
+  $("#tbDot").classList.toggle("on", !!connected);
+  $("#tbState").textContent = connected ? "connected" : "disconnected";
+  $("#stConn").textContent = "[ " + (connected ? "Connected" : "Disconnected") + " ]";
+  $("#stVer").textContent = "NewzCrawl  " + s.version + (s.portable?"  [portable]":"");
+  $("#stGroups").textContent =
+    (state.groups.length ? `All Groups : ${state.groups.length.toLocaleString()}` : "") +
+    (state.subs.length ? `   Subscribed Groups : ${state.subs.length}` : "");
+  state.downloadsSize = s.downloads_size || 0;
+  $("#stSpace").textContent = `Space : ${fmtB(state.downloadsSize)}`;
+  if(state.queuedBytes != null)
+    $("#stQueue").textContent = `To Leech : ${fmtB(state.queuedBytes)}   ` +
+      `Total Queue : ${state.queueCount} item(s)`;
+  $("#btnDisconnect").disabled = !connected;
+  $("#btnConnect").disabled = connected;
+  renderServers(connected, s);
 }
-$("#btnConnect").onclick = async ()=>{
-  $("#connectMsg").textContent = "connecting\u2026";
-  try{ const r = await api("/api/connect",{method:"POST"});
-       toast(r.ok ? "Connected. Capabilities: "+r.capabilities.join(", ")
-                  : "Connection failed: "+r.error, !r.ok); }
-  catch(e){ toast("Connect failed: "+e.message, true); }
-  $("#connectMsg").textContent=""; loadStatus();
+
+/* ---------------- persisted state ---------------- */
+const LS = k => { try{ return JSON.parse(localStorage.getItem("nc_"+k)||"null"); }catch(e){ return null; } };
+const LSset = (k,v) => localStorage.setItem("nc_"+k, JSON.stringify(v));
+const state = {
+  groups: [],            // group names from the server
+  allGroups: 0,
+  subs: LS("subs") || [],
+  selected: LS("selected") || null,
+  headers: [],           // current header list
+  headerGroup: null,
+  lastQ: null,           // {q, groups, t}
+  recent: LS("recent") || [],
+  bookmarks: LS("bookmarks") || [],
+  downloadsSize: null,
+  queuedBytes: 0,
+  queueCount: 0,
+  dlFilter: "",
+  dlSel: null,
+  expSel: null,
+  expPath: "",
+};
+const expState = {path:""};
+const saveSubs = ()=>LSset("subs", state.subs);
+const isSub = g => state.subs.includes(g);
+function subSet(g, on){
+  state.subs = on ? [...new Set([...state.subs, g])]
+                  : state.subs.filter(x => x!==g);
+  saveSubs(); refreshStatus();
+}
+
+/* ---------------- manager screen ---------------- */
+function renderServers(connected, s){
+  const li = document.createElement("li");
+  li.className = "sel";
+  li.innerHTML = `<span class="chk">&#10003;</span>
+    <span class="mono" title="${esc(s.host)}:${esc(s.port)}">${esc(s.host)}:${esc(s.port)}</span>
+    <span class="meta">${connected?"0.0 KB/s":"--"}</span>`;
+  $("#srvList").innerHTML = "";
+  $("#srvList").appendChild(li);
+  $("#srvCount").textContent = "1 server";
+  $("#mgrLeeched").textContent = state.downloadsSize != null ? fmtB(state.downloadsSize) : "0 B";
+}
+
+/* ---------------- group lists (manager + browse groups) ---------------- */
+function renderGroups(){
+  const filter = ($("#grpFilter").value||"").toLowerCase();
+  const rows = state.groups.filter(g => !filter || g.toLowerCase().includes(filter));
+  state.allGroups = state.groups.length;
+  const mk = name => {
+    const li = document.createElement("li");
+    if(isSub(name)) li.className = "on";
+    if(state.selected === name) li.classList.add("sel");
+    li.innerHTML = `<span class="chk">${isSub(name)?"&#10003;":""}</span>
+      <span class="mono" title="${esc(name)}">${esc(name)}</span>`;
+    li.onclick = e => {
+      if(e.target.classList.contains("chk")){ subSet(name, !isSub(name)); renderGroups(); return; }
+      selectGroup(name);
+    };
+    li.ondblclick = e => { if(!e.target.classList.contains("chk")) browseGroup(name); };
+    return li;
+  };
+  const g1 = $("#grpList"), g2 = $("#grpPaneBody");
+  g1.innerHTML = ""; g2.innerHTML = "";
+  const frag1 = document.createDocumentFragment(), frag2 = document.createDocumentFragment();
+  rows.slice(0, 800).forEach(g => { frag1.appendChild(mk(g)); frag2.appendChild(mk(g)); });
+  if(!rows.length){
+    const d = document.createElement("div"); d.className = "empty";
+    d.textContent = filter ? "No groups match the filter." : "No groups loaded yet.";
+    frag1.appendChild(d); frag2.appendChild(d);
+  }
+  g1.appendChild(frag1); g2.appendChild(frag2);
+  const c = rows.length ? `${rows.length.toLocaleString()} group(s)` +
+        (rows.length < state.allGroups ? ` of ${state.allGroups.toLocaleString()}` : "") : "";
+  $("#grpCount").textContent = c;
+  $("#grpCount2").textContent = c;
+}
+function selectGroup(name){
+  state.selected = name; LSset("selected", name);
+  renderGroups();
+  $("#srchGroupsHint").textContent = "searching: " + name;
+  if(curTab === "groups"){
+    state.headerGroup = name;
+    $("#grpBrowseName").textContent = name;
+    $("#grpArtBody").innerHTML =
+      `<div class="empty">Press <b>Refresh Headers</b> (toolbar) to load the latest
+       100 articles of <span class="mono">${esc(name)}</span>.</div>`;
+    $("#grpArtCount").textContent = "";
+  }
+}
+function browseGroup(name){
+  selectGroup(name); setTab("groups");
+  loadHeaders(name);
+}
+
+async function fetchGroups(){
+  $("#grpCount").textContent = "loading…";
+  $("#grpCount2").textContent = "loading…";
+  try{
+    const f = $("#grpFilter").value.trim();
+    const r = await api("/api/groups" + (f ? `?filter=${encodeURIComponent(f)}` : ""));
+    state.groups = r.groups.map(g => g[0]);
+    state.groups.sort((a,b)=>a.localeCompare(b));
+    log(`Fetched ${r.total} group(s) from server` + (f?` matching '${f}'`:""));
+    renderGroups();
+  }catch(e){ toast("Fetch group list failed: "+e.message, true); log("groups: "+e.message,"err"); }
+}
+$("#btnFetchGroups").onclick = fetchGroups;
+$("#btnGroupsGo").onclick = fetchGroups;
+$("#grpFilter").addEventListener("keydown", e=>{ if(e.key==="Enter") fetchGroups(); });
+$("#grpFilter").addEventListener("input", renderGroups);
+
+/* ---------------- headers ---------------- */
+async function loadHeaders(group, window=100){
+  const name = group || state.selected || state.headerGroup;
+  if(!name){ toast("Select a group first", true); return; }
+  state.headerGroup = name;
+  $("#grpBrowseName").textContent = name;
+  $("#grpArtCount").textContent = "loading…";
+  $("#mgrArtCount").textContent = "loading…";
+  const body = `<div style="padding:20px;text-align:center;color:var(--dim)">
+    <span class="spin"></span> loading headers of <span class="mono">${esc(name)}</span> …</div>`;
+  $("#grpArtBody").innerHTML = body;
+  $("#mgrArtBody").innerHTML = body;
+  try{
+    const r = await api(`/api/headers?group=${encodeURIComponent(name)}&window=${window}`);
+    state.headers = r.articles;
+    renderHeaders(r);
+  }catch(e){
+    $("#grpArtCount").textContent = ""; $("#mgrArtCount").textContent = "";
+    $("#grpArtBody").innerHTML = `<div class="empty">Error: ${esc(e.message)}</div>`;
+    $("#mgrArtBody").innerHTML = `<div class="empty">Error: ${esc(e.message)}</div>`;
+  }
+}
+function headerTable(r){
+  const t = document.createElement("table");
+  t.className = "grid";
+  t.innerHTML = `<thead><tr>
+    <th style="width:26px"></th><th>#</th><th>Subject</th>
+    <th class="num" style="width:90px">Size</th>
+    <th style="width:130px">Age</th><th style="width:170px">Poster</th>
+    </tr></thead><tbody>${r.articles.map(a=>{
+      const yenc = /yenc/i.test(a.subject) || /\bpart \d+/i.test(a.subject);
+      return `<tr data-mid="${esc(a.mid)}" data-num="${a.num}">
+        <td class="muted">${yenc?"&#128196;":""}</td>
+        <td class="num">${a.num.toLocaleString()}</td>
+        <td title="${esc(a.subject)}">${esc(a.subject)}</td>
+        <td class="num">${fmtB(a.bytes)}</td>
+        <td>${fmtAge(a.date)}</td>
+        <td title="${esc(a.from)}">${esc(a.from)}</td></tr>`;
+    }).join("")}</tbody>`;
+  t.querySelectorAll("tr[data-mid]").forEach(tr=>{
+    tr.onclick = ()=>{ t.querySelectorAll("tr.sel").forEach(x=>x.classList.remove("sel"));
+      tr.classList.add("sel"); };
+    tr.ondblclick = ()=>toast(`Article ${tr.dataset.num} — ${esc(tr.querySelector("td:nth-child(3)").textContent)}`);
+  });
+  return t;
+}
+function renderHeaders(r){
+  const count = `${r.articles.length} article(s), last = ${r.last.toLocaleString()}`;
+  $("#grpArtCount").textContent = count;
+  $("#mgrArtCount").textContent = count;
+  const t = headerTable(r);
+  $("#grpArtBody").innerHTML = ""; $("#grpArtBody").appendChild(t);
+  $("#mgrArtBody").innerHTML = ""; $("#mgrArtBody").appendChild(t.cloneNode(true));
+  log(`Loaded ${r.articles.length} headers from ${r.group}`);
+}
+$("#btnGrpRefresh").onclick = ()=>{
+  const name = state.selected || state.headerGroup;
+  if(!name) return toast("Select a group first", true);
+  loadHeaders(name);
 };
 
-$("#btnLoadFile").onclick = async ()=>{
-  const f = $("#nzbFile").files[0]; if(!f) return;
-  $("#nzbXml").value = await f.text(); toast("Loaded "+f.name);
+/* ---------------- supersearch ---------------- */
+function searchGroups(){
+  const sel = state.selected;
+  if(sel && state.headerGroup === sel) return [sel];
+  return state.subs.length ? state.subs : null;
+}
+async function runSearch(q, groups, label){
+  q = (q||"").trim();
+  if(!q) return toast("Enter a search query", true);
+  const gs = (groups && groups.length) ? groups : searchGroups();
+  if(!gs){ toast("Nothing to search: subscribe to groups (Browse Groups tab) " +
+                "or pick one first.", true); return; }
+  const days = Number($("#srchMaxDays").value) || 3250;
+  $("#srchCount").textContent = "searching " + gs.length + " group(s)…";
+  $("#srchBody").innerHTML = `<div style="padding:20px;text-align:center;color:var(--dim)">
+    <span class="spin"></span> scanning recent headers (max ${days} days)…</div>`;
+  try{
+    const r = await post("/api/search", {query: q, groups: gs, limit: 300});
+    const cut = Date.now() - days*86400e3;
+    let hits = r.hits;
+    if($("#srchHideSeen").checked && state.lastQ &&
+       state.lastQ.q === q && JSON.stringify(state.lastQ.groups) === JSON.stringify(gs)){
+      const seen = new Set(state.seen || []);
+      hits = hits.filter(h => !seen.has(h.mid));
+    }
+    const rows = hits.map(h=>{
+      const age = fmtAge(h.date);
+      return `<tr data-mid="${esc(h.mid)}">
+        <td title="${esc(h.subject)}">${esc(h.subject)}</td>
+        <td title="${esc(h.from)}">${esc(h.from)}</td>
+        <td title="${esc(h.group)}">${esc(h.group)}</td>
+        <td class="num">${h.num.toLocaleString()}</td>
+        <td class="num">${fmtB(h.size)}</td>
+        <td>${age}</td></tr>`;
+    }).join("");
+    $("#srchBody").innerHTML = `<table class="grid"><thead><tr>
+        <th>Subject</th><th style="width:170px">Poster</th>
+        <th style="width:180px">Group</th><th class="num" style="width:80px">#</th>
+        <th class="num" style="width:80px">Size</th><th style="width:60px">Age</th>
+      </tr></thead><tbody>${rows ||
+      `<tr><td colspan="6" class="muted" style="text-align:center;padding:20px">
+        No hits found.</td></tr>`}</tbody></table>`;
+    $("#srchCount").textContent = `${hits.length} hit(s)`;
+    state.lastQ = {q, groups: gs, t: Date.now()};
+    state.seen = (state.seen || []).concat(hits.map(h=>h.mid));
+    if(state.seen.length > 5000) state.seen = state.seen.slice(-5000);
+    // recent searches
+    state.recent = [{q, groups: gs, t: Date.now()}, ...state.recent
+      .filter(x => x.q !== q)].slice(0, 12);
+    LSset("recent", state.recent);
+    renderSrchTree();
+    log(`Search '${q}' over ${gs.length} group(s): ${hits.length} hit(s)`);
+  }catch(e){
+    $("#srchCount").textContent = "";
+    $("#srchBody").innerHTML = `<div class="empty">Error: ${esc(e.message)}</div>`;
+  }
+}
+$("#btnSearch").onclick = ()=>runSearch($("#srchQ").value, null);
+$("#srchQ").addEventListener("keydown", e=>{ if(e.key==="Enter") runSearch($("#srchQ").value, null); });
+
+function renderSrchTree(){
+  const ul = $("#srchTree");
+  ul.innerHTML = "";
+  const mk = (label, meta, fn) => {
+    const li = document.createElement("li");
+    li.innerHTML = `<span>${label}</span><span class="meta">${meta||""}</span>`;
+    li.onclick = fn; ul.appendChild(li); return li;
+  };
+  mk("🔖 My Bookmarks", `( ${state.bookmarks.length} )`, ()=>showBookmarks());
+  const rm = mk("🔁 Recent Searches", "", null); rm.style.cursor = "default";
+  state.recent.forEach(r => {
+    const li = document.createElement("li");
+    li.style.paddingLeft = "22px";
+    li.innerHTML = `<span title="${esc(r.q)}">${esc(r.q)}</span>
+      <span class="meta">${r.groups.length} group(s)</span>`;
+    li.onclick = ()=>{ $("#srchQ").value = r.q; runSearch(r.q, r.groups); };
+    ul.appendChild(li);
+  });
+  if(!state.recent.length){
+    const li = document.createElement("li"); li.style.paddingLeft = "22px";
+    li.innerHTML = `<span class="muted">none yet</span>`; ul.appendChild(li);
+  }
+  // bookmark submenu (flat, below)
+  state.bookmarks.forEach((b,i) => {
+    const li = document.createElement("li"); li.style.paddingLeft = "22px";
+    li.innerHTML = `<span title="${esc(b.q)}">★ ${esc(b.q)}</span>`;
+    li.onclick = ()=>{ $("#srchQ").value = b.q; runSearch(b.q, b.groups); };
+    li.oncontextmenu = e => { e.preventDefault(); removeBookmark(i); };
+    ul.appendChild(li);
+  });
+}
+function showBookmarks(){ renderSrchTree();
+  toast(state.bookmarks.length ? "Bookmarks are listed under Recent Searches — click one to re-run."
+                               : "No bookmarks yet. Right-click a search result to bookmark it."); }
+function addBookmark(){
+  if(!state.lastQ) return toast("Run a search first", true);
+  state.bookmarks = [{q: state.lastQ.q, groups: state.lastQ.groups},
+    ...state.bookmarks.filter(b => b.q !== state.lastQ.q)].slice(0, 20);
+  LSset("bookmarks", state.bookmarks);
+  renderSrchTree(); log(`Bookmark added: '${state.lastQ.q}'`);
+}
+function removeBookmark(i){
+  state.bookmarks.splice(i,1); LSset("bookmarks", state.bookmarks); renderSrchTree();
+}
+renderSrchTree();
+/* results row interactions: double-click bookmarks the current search,
+   single click selects; a context menu is overkill for the web UI */
+$("#srchBody").addEventListener("dblclick", e=>{
+  if(e.target.closest("tr[data-mid]")) addBookmark();
+});
+$("#srchBody").addEventListener("click", e=>{
+  const tr = e.target.closest("tr[data-mid]");
+  if(tr){ $$("#srchBody tr.sel").forEach(x=>x.classList.remove("sel")); tr.classList.add("sel"); }
+});
+
+/* ---------------- downloads / queue ---------------- */
+let queueTimer = null;
+async function queuePoll(){
+  let r;
+  try{ r = await api("/api/queue"); }catch(e){ return; }
+  const f = ($("#dlFilter").value||"").toLowerCase();
+  const rows = r.entries.filter(x => !f ||
+    (x.name||"").toLowerCase().includes(f) ||
+    (x.groups||"").toLowerCase().includes(f) ||
+    (x.poster||"").toLowerCase().includes(f));
+  const tbody = $("#dlTable tbody");
+  tbody.innerHTML = rows.map(x=>{
+    const st = {
+      queued: `<span class="tag run">queued</span>`,
+      downloading: `<span class="tag run"><span class="spin"></span> downloading</span>`,
+      complete: `<span class="tag ok">complete</span>`,
+      error: `<span class="tag err" title="${esc(x.note||"")}">error</span>`,
+    }[x.status] || x.status;
+    const sel = state.dlSel === x.id ? " sel" : "";
+    return `<tr data-id="${x.id}" class="${sel.trim()}">
+      <td class="muted">${x.status==="downloading"?"&#9654;":(x.status==="queued"?"&#10074;&#10074;":"")}</td>
+      <td title="${esc(x.name)}">${esc(x.name)}</td>
+      <td class="num">${fmtB(x.size)}</td>
+      <td>${st}</td>
+      <td class="num">${x.parts}</td>
+      <td title="${esc(x.groups||"")}">${esc(x.groups||"")}</td>
+      <td title="${esc(x.poster||"")}">${esc(x.poster||"")}</td>
+    </tr>`;
+  }).join("");
+  tbody.querySelectorAll("tr[data-id]").forEach(tr=>{
+    tr.onclick = ()=>{ tbody.querySelectorAll("tr.sel").forEach(x=>x.classList.remove("sel"));
+      tr.classList.add("sel"); state.dlSel = Number(tr.dataset.id); };
+    tr.oncontextmenu = e => { e.preventDefault(); deleteEntry(Number(tr.dataset.id)); };
+    tr.ondblclick = async ()=>{
+      const e2 = r.entries.find(x=>x.id===Number(tr.dataset.id));
+      if(e2 && e2.status==="complete" && e2.items && e2.items.length){
+        toast(e2.items.map(i => `${i.name} (${i.complete?"complete":"incomplete"}, `+
+          `${i.good} good / ${i.corrupt} corrupt / ${i.missing} missing)`).join("\n"));
+      }
+    };
+  });
+  $("#dlEmpty").style.display = r.entries.length ? "none" : "block";
+  $("#dlCount").textContent = r.entries.length ? `${r.entries.length} item(s)` : "";
+  state.queueCount = r.entries.length;
+  state.queuedBytes = r.entries.reduce((a,x)=>a+(x.size||0),0);
+  $("#stQueue").textContent = `To Leech : ${fmtB(state.queuedBytes)}   ` +
+    `Total Queue : ${state.queueCount} in ${fmtB(r.entries.reduce((a,x)=>a+(x.size||0),0))}`;
+  if(!queueTimer) queueTimer = setInterval(queuePoll, 3000);
+}
+$("#dlFilter").oninput = queuePoll;
+$("#btnDlPause").onclick = async ()=>{ await post("/api/queue/pause");
+  log("Download queue paused"); queuePoll(); };
+$("#btnDlResume").onclick = async ()=>{ await post("/api/queue/resume");
+  log("Download queue resumed"); queuePoll(); };
+$("#btnDlClear").onclick = async ()=>{
+  await post("/api/queue/clear"); log("Cleared finished entries from the queue"); queuePoll(); };
+function moveEntry(dir){
+  if(state.dlSel == null) return toast("Select a queue item first", true);
+  post("/api/queue/move", {id: state.dlSel, to: dir}).then(queuePoll).catch(e=>toast(e.message,true));
+}
+$("#btnDlUp").onclick = ()=>moveEntry("up");
+$("#btnDlDown").onclick = ()=>moveEntry("down");
+$("#btnDlTop").onclick = ()=>moveEntry("top");
+$("#btnDlBottom").onclick = ()=>moveEntry("bottom");
+async function deleteEntry(id){
+  await post("/api/queue/delete", {id}); log("Removed queue item " + id); queuePoll();
+}
+document.addEventListener("keydown", e=>{
+  if(curTab === "downloads" && e.key === "Delete" && state.dlSel != null) deleteEntry(state.dlSel);
+});
+
+/* ---------------- NZB import ---------------- */
+function openDlg(id){ document.getElementById(id).classList.remove("hidden"); }
+function closeDlg(id){ document.getElementById(id).classList.add("hidden"); }
+$$("[data-close]").forEach(b => b.onclick = ()=>closeDlg(b.dataset.close));
+$$(".modal-bg").forEach(m => m.addEventListener("click", e=>{
+  if(e.target === m) m.classList.add("hidden"); }));
+$("#btnDlImport").onclick = ()=>{ openDlg("dlgNzb"); $("#nzbMsg").textContent = ""; };
+$("#btnNzbLoad").onclick = ()=>{
+  const f = $("#nzbFile").files[0];
+  if(!f) return toast("Choose a .nzb file first", true);
+  f.text().then(t => { $("#nzbXml").value = t;
+    $("#nzbMsg").textContent = `Loaded ${f.name} (${f.size} bytes)`; });
 };
-// Hook for the desktop window: NewzCrawl.exe pre-loads a .nzb that was
-// double-clicked (or "Open with"ed) into this tab.
-window.__nzbLoaded = (d) => {
-  if(!d || !d.xml) return;
-  $("#nzbXml").value = d.xml;
-  const btn = $$("#nav button").find(b=>b.dataset.tab==="nzb");
-  if(btn) btn.click();
-  toast("Loaded " + (d.name || "NZB file"));
-};
-$("#btnDownload").onclick = async ()=>{
+$("#btnNzbDownload").onclick = async ()=>{
   const xml = $("#nzbXml").value.trim();
   if(!xml) return toast("Paste or load an NZB first", true);
-  $("#dlMsg").textContent = "downloading\u2026"; $("#dlBar").style.width="30%";
+  $("#nzbMsg").textContent = "queuing…";
   try{
-    const r = await api("/api/download",{method:"POST",
+    const r = await api("/api/download", {method:"POST",
       headers:{"Content-Type":"application/xml"}, body: xml});
-    $("#dlBar").style.width="100%";
-    $("#dlResults").innerHTML = r.items.map(it=>`
-      <div class="row" style="margin:8px 0">
-        <span class="tag ${it.complete?"ok":(it.ok?"warn":"err")}">
-          ${it.complete?"complete":(it.ok?"incomplete":"failed")}</span>
-        <strong class="mono">${it.name}</strong>
-        <span class="muted">${fmtB(it.size)}</span>
-        <span class="muted">${it.good} good ${it.corrupt} corrupt ${it.missing} missing</span>
-        ${it.holes&&it.holes.length?`<span class="muted">holes: ${it.holes.map(h=>`[${h[0]}-${h[1]})`).join(", ")}</span>`:""}
-      </div>`).join("");
-    toast("Download finished");
-  }catch(e){ $("#dlBar").style.width="0"; toast("Download error: "+e.message, true); }
-  $("#dlMsg").textContent="";
+    log(`NZB queued: ${r.name} (${r.items} file(s), ${fmtB(r.size)})`);
+    $("#nzbMsg").textContent = "";
+    closeDlg("dlgNzb");
+    setTab("downloads"); queuePoll();
+    toast(`Queued '${r.name}' — see the Downloads tab`);
+  }catch(e){ toast("Import failed: " + e.message, true); log("import: "+e.message, "err"); }
+};
+/* desktop "Open with" preload (app.py pushes the file via evaluate_js) */
+window.__nzbLoaded = (payload) => {
+  const p = typeof payload === "string" ? JSON.parse(payload) : payload;
+  $("#nzbXml").value = p.xml;
+  openDlg("dlgNzb");
+  $("#nzbMsg").textContent = `Loaded ${p.name} from the file association.`;
+  setTab("downloads");
 };
 
-$("#btnGroups").onclick = async ()=>{
-  const f = $("#grpFilter").value.trim();
-  const url = "/api/groups" + (f?`?filter=${encodeURIComponent(f)}`:"");
-  $("#grpCount").textContent = "loading\u2026";
-  try{
-    const r = await api(url);
-    $("#grpCount").textContent = `${r.total} groups (showing first ${r.groups.length})`;
-  }catch(e){ $("#grpCount").textContent=""; toast(e.message,true); }
-};
-$("#btnHeaders").onclick = async ()=>{
-  const g = $("#grpName").value.trim();
-  if(!g) return toast("Enter a newsgroup name", true);
-  const w = $("#grpWindow").value||100;
-  try{
-    const r = await api(`/api/headers?group=${encodeURIComponent(g)}&window=${w}`);
-    $("#hdrTable tbody").innerHTML = r.articles.map(a=>
-      `<tr><td class="num">${a.num}</td><td title="${a.subject}">${a.subject}</td>
-       <td title="${a.from}">${a.from}</td><td class="num">${fmtB(a.bytes)}</td></tr>`).join("");
-  }catch(e){ toast(e.message,true); }
-};
-
-$("#btnSearch").onclick = async ()=>{
-  const q = $("#srchQ").value.trim();
-  if(!q) return toast("Enter a search query", true);
-  try{
-    const r = await api("/api/search",{method:"POST",
-      headers:{"Content-Type":"application/json"},
-      body: JSON.stringify({query:q})});
-    $("#srchTable tbody").innerHTML = r.hits.length ? r.hits.map(h=>
-      `<tr><td title="${h.group}">${h.group}</td><td class="num">${h.num}</td>
-       <td title="${h.subject}">${h.subject}</td><td title="${h.from}">${h.from}</td>
-       <td class="num">${fmtB(h.size)}</td></tr>`).join("")
-      : `<tr><td colspan="5" class="muted">No hits (searches recent headers on the connected server).</td></tr>`;
-  }catch(e){ toast(e.message,true); }
-};
-
-$("#repairAuto").onchange = async e=>{
-  try{ await api("/api/repair/toggle",{method:"POST",
-       headers:{"Content-Type":"application/json"},
-       body:JSON.stringify({enabled:e.target.checked})});
-       toast(e.target.checked?"Auto-repair on":"Auto-repair off"); loadStatus();
-  }catch(err){ toast(err.message,true); }
-};
-$("#btnRepairScan").onclick = async ()=>{
-  $("#repairMsg").textContent="scanning\u2026";
-  try{
-    const r = await api("/api/repair/scan",{method:"POST"});
-    if(!r.ok) return toast(r.error||"scan failed", true);
-    $("#repairMsg").textContent="";
-    renderRepair(r.actions);
-    toast(`Scan complete: ${r.actions.length} action(s)`);
-  }catch(e){ $("#repairMsg").textContent=""; toast(e.message,true); }
-};
-async function repairStatus(){
-  try{ const r = await api("/api/repair/status"); renderRepair(r.results);
-       $("#repairAuto").checked = r.running; }catch(e){}
-}
+/* ---------------- repair ---------------- */
 function renderRepair(actions){
-  const el = $("#repairLog");
-  if(!actions.length){ el.innerHTML='<span class="muted">No actions yet.</span>'; return; }
-  el.innerHTML = actions.slice().reverse().map(a=>{
-    const cls = a.action==="verified"?"ok":(a.action==="error"?"err":"warn");
-    return `<div class="row" style="margin:6px 0">
-      <span class="tag ${cls}">${a.action}</span>
-      <span class="mono">${a.par2}</span><span class="muted">${a.note||""}</span></div>`;
-  }).join("");
+  const box = $("#repBody");
+  if(!actions.length){
+    $("#repSummary").textContent = "";
+    box.innerHTML = `<div class="empty">No PAR2 actions yet. Press
+      <b>Verify &amp; Repair</b> to scan the downloads folder.</div>`;
+    return;
+  }
+  const n = a => actions.filter(x=>x.action===a).length;
+  $("#repSummary").textContent =
+    `${n("verified")} verified · ${n("repaired")} repaired · ${n("error")} error(s)`;
+  box.innerHTML = `<table class="grid"><thead><tr>
+      <th style="width:110px">Action</th><th>PAR2 set</th>
+      <th class="num" style="width:70px">Code</th><th>Note</th>
+    </tr></thead><tbody>${actions.slice().reverse().map(a=>{
+      const cls = a.action==="verified" ? "ok" : (a.action==="error" ? "err" : "warn");
+      return `<tr><td><span class="tag ${cls}">${esc(a.action)}</span></td>
+        <td class="mono">${esc(a.par2)}</td><td class="num">${a.code??""}</td>
+        <td class="muted" title="${esc(a.note||"")}">${esc(a.note||"")}</td></tr>`;
+    }).join("")}</tbody></table>`;
 }
-
-// --- Extract tab ---
-$("#extractAuto").onchange = async e=>{
-  try{ await api("/api/extract/toggle",{method:"POST",
-       headers:{"Content-Type":"application/json"},
-       body:JSON.stringify({enabled:e.target.checked})});
-       toast(e.target.checked?"Auto-extract on":"Auto-extract off"); loadStatus();
-  }catch(err){ toast(err.message,true); }
-};
-$("#btnExtractScan").onclick = async ()=>{
-  $("#extractMsg").textContent="scanning\u2026";
+async function repairStatus(){
   try{
-    const r = await api("/api/extract/scan",{method:"POST"});
-    if(!r.ok) return toast(r.error||"scan failed", true);
-    $("#extractMsg").textContent="";
-    renderExtract(r.actions);
-    toast(`Extract scan complete: ${r.actions.length} action(s)`);
-    extractStatus();
-  }catch(e){ $("#extractMsg").textContent=""; toast(e.message,true); }
-};
-async function extractStatus(){
-  try{
-    const r = await api("/api/extract/status");
-    renderExtract(r.results);
-    $("#extractAuto").checked = r.running;
-    $("#extractPwCount").textContent =
-      (r.password_count ? `${r.password_count} password(s) in list` :
-       "no password list (unencrypted only)");
-    renderArchives(r.archives);
+    const r = await api("/api/repair/status");
+    renderRepair(r.results || []);
+    $("#repairAuto").checked = !!r.running;
+    $("#repairStatus").textContent = r.running
+      ? `monitor on · every ${r.interval}s` : "monitor off";
   }catch(e){}
 }
+$("#repairAuto").onchange = async e=>{
+  try{
+    await post("/api/repair/toggle", {enabled: e.target.checked});
+    log(e.target.checked ? "Auto-repair monitor enabled" : "Auto-repair monitor disabled");
+    repairStatus();
+  }catch(err){ toast(err.message, true); }
+};
+$("#btnRepairScan").onclick = async ()=>{
+  const b = $("#btnRepairScan"); b.disabled = true;
+  $("#repSummary").textContent = "scanning…";
+  try{
+    const r = await post("/api/repair/scan");
+    if(!r.ok) return toast(r.error || "scan failed", true);
+    renderRepair(r.actions);
+    log(`Repair scan: ${(r.actions||[]).length} action(s)`);
+    toast(`Scan complete: ${(r.actions||[]).length} action(s)`);
+  }catch(e){ $("#repSummary").textContent = ""; toast(e.message, true); }
+  b.disabled = false;
+};
+
+/* ---------------- extract ---------------- */
+function renderExtract(actions){
+  const box = $("#exLogBody");
+  if(!actions.length){
+    box.innerHTML = `<div class="empty" id="exLogEmpty">No extraction actions yet.</div>`;
+    return;
+  }
+  box.innerHTML = `<table class="grid"><thead><tr>
+      <th style="width:90px">Result</th><th>Archive</th>
+      <th style="width:200px">Output</th><th>Note</th>
+    </tr></thead><tbody>${actions.slice().reverse().map(a=>{
+      const cls = a.ok ? "ok" : "err";
+      return `<tr><td><span class="tag ${cls}">${a.ok?"extracted":"failed"}</span></td>
+        <td class="mono">${esc(a.archive)}</td>
+        <td class="mono muted">${esc(a.output||"")}</td>
+        <td class="muted" title="${esc(a.note||"")}">${esc(a.note||"")}</td></tr>`;
+    }).join("")}</tbody></table>`;
+}
 function renderArchives(files){
-  const empty = $("#exArchEmpty");
-  empty.style.display = files.length ? "none" : "block";
-  $("#exTable tbody").innerHTML = files.map(f=>
-    `<tr><td class="mono">${f.name}</td><td class="num">${fmtB(f.size)}</td>
-     <td><button class="btn ghost" style="padding:2px 10px"
-        data-extract="${f.name}">Extract</button></td></tr>`).join("");
-  $$("#exTable [data-extract]").forEach(b=>b.onclick = async ()=>{
+  $("#exArchEmpty").style.display = files.length ? "none" : "block";
+  $("#exArchRows").innerHTML = files.map(f=>
+    `<tr><td class="mono">${esc(f.name)}</td><td class="num">${fmtB(f.size)}</td>
+     <td><button class="btn" data-extract="${esc(f.name)}" style="padding:2px 10px">
+       Extract</button></td></tr>`).join("");
+  $$("[data-extract]").forEach(b => b.onclick = async ()=>{
     b.disabled = true;
     try{
-      const r = await api("/api/extract/file",{method:"POST",
-        headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({file:b.dataset.extract})});
-      toast(r.ok ? `Extracted ${r.archive||b.dataset.extract}` :
-              `Extract failed: ${r.note||"unknown"}`, !r.ok);
-      renderExtract([r]);
-    }catch(e){ toast(e.message,true); }
+      const r = await post("/api/extract/file", {file: b.dataset.extract});
+      toast(r.ok ? `Extracted ${r.archive}` : `Extract failed: ${r.note||"unknown"}`, !r.ok);
+      log(`Extract ${r.ok?"ok":"failed"}: ${r.archive} ${r.note||""}`, r.ok?"":"err");
+      extractStatus();
+    }catch(e){ toast(e.message, true); }
     b.disabled = false;
   });
 }
-function renderExtract(actions){
-  const el = $("#extractLog");
-  if(!actions.length){ el.innerHTML='<span class="muted">No actions yet.</span>'; return; }
-  el.innerHTML = actions.slice().reverse().map(a=>{
-    const cls = a.ok?"ok":(a.action==="error"?"err":"warn");
-    return `<div class="row" style="margin:6px 0">
-      <span class="tag ${cls}">${a.ok?"extracted":"failed"}</span>
-      <span class="mono">${a.archive}</span>
-      <span class="muted">${a.output?("\u2192 "+a.output):""}</span>
-      <span class="muted">${a.note||""}</span></div>`;
-  }).join("");
+async function extractStatus(){
+  try{
+    const r = await api("/api/extract/status");
+    renderExtract(r.results || []);
+    renderArchives(r.archives || []);
+    $("#extractAuto").checked = !!r.running;
+    $("#extractPwCount").textContent = r.password_count
+      ? `${r.password_count} password(s) in list`
+      : "no password list (unencrypted archives only)";
+  }catch(e){}
 }
+$("#extractAuto").onchange = async e=>{
+  try{
+    await post("/api/extract/toggle", {enabled: e.target.checked});
+    log(e.target.checked ? "Auto-extract monitor enabled" : "Auto-extract monitor disabled");
+    extractStatus();
+  }catch(err){ toast(err.message, true); }
+};
+$("#btnExtractScan").onclick = async ()=>{
+  $("#btnExtractScan").disabled = true;
+  try{
+    const r = await post("/api/extract/scan");
+    if(!r.ok) return toast(r.error || "scan failed", true);
+    renderExtract(r.actions);
+    log(`Extract scan: ${(r.actions||[]).length} action(s)`);
+    extractStatus();
+  }catch(e){ toast(e.message, true); }
+  $("#btnExtractScan").disabled = false;
+};
+$("#btnExtractOpen").onclick = ()=>{ expState.path = "downloads"; setTab("explorer"); };
 
+/* ---------------- explorer ---------------- */
+async function filesGo(path){
+  expState.path = path || "";
+  try{
+    const r = await api("/api/files" + (path ? `?path=${encodeURIComponent(path)}` : ""));
+    $("#expCrumb").textContent = r.path ? " / " + r.path : " (data root)";
+    $("#expPath").value = r.path;
+    const rows = r.entries.map(e=>
+      `<tr data-name="${esc(e.name)}" data-dir="${e.dir?1:0}" class="${
+        state.expSel===e.name?" sel":""}">
+        <td>${e.dir?"&#128193; ":""}${esc(e.name)}</td>
+        <td class="num">${e.dir?"":fmtB(e.size)}</td>
+        <td>${e.mtime?new Date(e.mtime*1000).toLocaleString():""}</td>
+      </tr>`).join("");
+    $("#expTable tbody").innerHTML = rows ||
+      `<tr><td colspan="3" class="muted" style="text-align:center;padding:16px">empty folder</td></tr>`;
+    $("#expTable tbody").querySelectorAll("tr[data-name]").forEach(tr=>{
+      tr.onclick = ()=>{ $("#expTable tbody tr.sel").forEach(x=>x.classList.remove("sel"));
+        tr.classList.add("sel"); state.expSel = tr.dataset.name; };
+      tr.ondblclick = ()=>{
+        if(tr.dataset.dir==="1") filesGo(r.path ? r.path + "/" + tr.dataset.name
+                                               : tr.dataset.name);
+        else toast("The web UI cannot open files in an external program.");
+      };
+    });
+    $("#btnExpUp").disabled = r.is_root;
+  }catch(e){ toast(e.message, true); }
+}
+$("#btnExpUp").onclick = ()=>{
+  const parts = expState.path.split("/");
+  parts.pop();
+  filesGo(parts.join("/"));
+};
+$("#btnExpRoot").onclick = ()=>filesGo("");
+$("#btnExpRefresh").onclick = ()=>filesGo(expState.path);
+$("#btnExpDel").onclick = async ()=>{
+  if(!state.expSel) return toast("Select a file or folder first", true);
+  if(!confirm(`Delete '${state.expSel}'? This cannot be undone.`)) return;
+  try{
+    await post("/api/files/delete" + (expState.path ?
+      `?path=${encodeURIComponent(expState.path)}` : ""), {name: state.expSel});
+    log(`Deleted '${state.expSel}'`); state.expSel = null; filesGo(expState.path);
+  }catch(e){ toast(e.message, true); }
+};
+
+/* ---------------- settings ---------------- */
 async function loadSettings(){
   try{
     const r = await api("/api/settings");
-    $("#settingsForm").innerHTML = r.schema.map(s=>{
-      const v = s.value;
-      let input;
-      if(s.type==="bool"){
-        input = `<label class="switch" style="margin:8px 0 0"><input type="checkbox"
-           data-key="${s.key}" ${v?"checked":""}><span class="slider"></span></label>`;
-      }else{
-        input = `<input type="${s.type==='int'?'number':'text'}" data-key="${s.key}" value="${v}">`;
-      }
-      return `<div style="display:flex;gap:12px;align-items:center;
-        border-bottom:1px solid var(--line);padding:6px 0">
-        <div style="flex:1"><strong>${s.key}</strong>
-          <div class="hint">${s.description}</div></div>
-        <div style="width:260px">${input}</div></div>`;
-    }).join("");
-  }catch(e){ toast(e.message,true); }
+    const groups = {
+      "Connection": [], "Downloads": [], "Groups": [],
+      "Extraction / Unpacking": [], "UI / Behaviour": [], "External Tools": []
+    };
+    const bucket = k =>
+      /^(host|port|username|password|use_ssl|connection_)/.test(k) ? "Connection" :
+      k.startsWith("download_") || k==="threads_article_decoder" ? "Downloads" :
+      k.startsWith("group_") ? "Groups" :
+      k.startsWith("extract") || k.startsWith("password_") ? "Extraction / Unpacking" :
+      k.startsWith("ui_") || k.startsWith("always_") || k.startsWith("launch_") ? "UI / Behaviour" :
+      "External Tools";
+    r.schema.forEach(s => groups[bucket(s.key)].push(s));
+    const box = $("#settingsBody");
+    box.innerHTML = Object.entries(groups).map(([g, items]) =>
+      `<div style="margin-bottom:18px"><div style="font-weight:600;color:var(--green-dark);
+        border-bottom:1px solid var(--line);padding-bottom:3px;margin-bottom:8px">${g}</div>` +
+      items.map(s => {
+        const v = s.value;
+        const input = s.type === "bool"
+          ? `<label class="chk" style="margin:0"><input type="checkbox"
+              data-key="${s.key}" ${v?"checked":""}></label>`
+          : `<input type="${s.type==="int"?"number":"text"}" data-key="${s.key}"
+              value="${esc(v)}">`;
+        return `<div style="display:flex;gap:14px;align-items:center;
+          border-bottom:1px solid var(--line-soft);padding:6px 0">
+          <div style="flex:1"><div>${s.key}
+            <span class="muted mono" style="font-size:11px">(${s.type})</span></div>
+            <div class="hint">${esc(s.description)}</div></div>
+          <div style="width:300px">${input}</div></div>`;
+      }).join("") + `</div>`).join("") +
+      `<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:6px">
+        <span class="hint" id="saveMsg"></span>
+        <button class="btn primary" id="btnSaveSettings">Save Settings</button></div>`;
+    $("#btnSaveSettings").onclick = saveSettings;
+  }catch(e){ toast(e.message, true); }
 }
-$("#btnSaveSettings").onclick = async ()=>{
+async function saveSettings(){
   const values = {};
-  $$("#settingsForm [data-key]").forEach(el=>{
-    values[el.dataset.key] = el.type==="checkbox" ? el.checked :
-      (el.type==="number" ? Number(el.value) : el.value);
+  $$("#settingsBody [data-key]").forEach(el=>{
+    values[el.dataset.key] = el.type === "checkbox" ? el.checked
+      : (el.type === "number" ? Number(el.value) : el.value);
   });
   try{
-    const r = await api("/api/settings/set",{method:"POST",
-      headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({values})});
-    toast(r.rejected.length?("Saved. Ignored: "+r.rejected.join(", ")):"Saved.");
-    $("#saveMsg").textContent="saved";
-    loadStatus();
-  }catch(e){ toast(e.message,true); }
+    const r = await post("/api/settings/set", {values});
+    $("#saveMsg").textContent = r.rejected.length
+      ? "Saved. Ignored: " + r.rejected.join(", ") : "Saved.";
+    log("Settings saved");
+    toast(r.rejected.length ? "Saved with warnings" : "Settings saved");
+    refreshStatus();
+  }catch(e){ toast(e.message, true); }
+}
+
+/* ---------------- server setup dialog ---------------- */
+async function fillServerDlg(){
+  try{
+    const r = await api("/api/settings");
+    const get = k => (r.schema.find(s=>s.key===k)||{}).value;
+    $("#srvHost").value = get("host") || "";
+    $("#srvPort").value = String(get("port") || 443);
+    $("#srvNick").value = (get("host")||"").split(":")[0];
+    $("#srvSSL").checked = !!get("use_ssl");
+    $("#srvUser").value = get("username") || "";
+    $("#srvPass").value = get("password") || "";
+    $("#srvAuth").checked = !!(get("username") || get("password"));
+  }catch(e){}
+}
+$("#btnAddServer").onclick = ()=>{ fillServerDlg(); openDlg("dlgServer"); };
+$("#btnEditServer").onclick = ()=>{ fillServerDlg(); openDlg("dlgServer"); };
+async function testServer(){
+  try{
+    const r = await api("/api/settings");
+    const set = {};
+    r.schema.forEach(s => {
+      if(s.key==="host") set.host = $("#srvHost").value.trim();
+      if(s.key==="port") set.port = Number($("#srvPort").value);
+      if(s.key==="use_ssl") set.use_ssl = $("#srvSSL").checked;
+      if(s.key==="username") set.username = $("#srvUser").value;
+      if(s.key==="password") set.password = $("#srvPass").value;
+    });
+    await post("/api/settings/set", {values: set});
+    $("#srvDlgTitle").textContent = " · testing…";
+    const c = await post("/api/connect");
+    $("#srvDlgTitle").textContent = c.ok ? " · OK ✓" : " · failed ✗";
+    if(!c.ok) toast("Connection failed: " + c.error, true);
+    log("Server test: " + (c.ok ? "connected" : c.error), c.ok ? "ok" : "err");
+    refreshStatus();
+  }catch(e){ toast(e.message, true); }
+}
+$("#btnSrvTest").onclick = testServer;
+$("#btnSrvSave").onclick = async ()=>{
+  try{
+    const r = await api("/api/settings");
+    const values = {};
+    r.schema.forEach(s => {
+      if(s.key==="host") values.host = $("#srvHost").value.trim();
+      if(s.key==="port") values.port = Number($("#srvPort").value);
+      if(s.key==="use_ssl") values.use_ssl = $("#srvSSL").checked;
+      if(s.key==="username") values.username = $("#srvUser").value;
+      if(s.key==="password") values.password = $("#srvPass").value;
+    });
+    await post("/api/settings/set", {values});
+    closeDlg("dlgServer");
+    log(`Server settings saved (${values.host}:${values.port})`);
+    toast("Server settings saved");
+    refreshStatus();
+  }catch(e){ toast(e.message, true); }
 };
 
-loadStatus();
+/* ---------------- connect ---------------- */
+$("#btnConnect").onclick = async ()=>{
+  $("#btnConnect").disabled = true;
+  log("Connecting to " + $("#tbHost").textContent + " …");
+  try{
+    const r = await post("/api/connect");
+    if(r.ok){
+      LSset("disconnected", false);
+      log("Connected: " + (r.capabilities||[]).join(", "), "ok");
+      toast("Connected to server");
+    }else{
+      log("Connect failed: " + r.error, "err");
+      toast("Connection failed: " + r.error, true);
+    }
+  }catch(e){ toast(e.message, true); log("connect: "+e.message, "err"); }
+  refreshStatus();
+};
+$("#btnDisconnect").onclick = ()=>{
+  // the web UI opens a fresh NNTP connection per operation, so "disconnect"
+  // only flips the local connection state until Connect is pressed again
+  LSset("disconnected", true);
+  log("Disconnected");
+  refreshStatus();
+};
+
+/* ---------------- boot ---------------- */
+log("NewzCrawl started — web UI ready");
+refreshStatus();
+renderGroups();
+loadSettings();
 extractStatus();
-setInterval(loadStatus, 8000);
+repairStatus();
+setInterval(refreshStatus, 8000);
 setInterval(repairStatus, 10000);
 setInterval(extractStatus, 10000);
 </script>
