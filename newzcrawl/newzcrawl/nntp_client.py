@@ -28,6 +28,25 @@ DEFAULT_TIMEOUT = 30.0
 MAX_LINE = 1_000_000
 
 
+def _ssl_misuse_hint(host: str, port: int, exc: Exception) -> str:
+    """Turn the SSL handshake failures that happen when the port and the
+    SSL setting disagree into an actionable message. A plaintext NNTP
+    port that is (wrongly) wrapped in TLS always dies with
+    ``WRONG_VERSION_NUMBER`` — the server greets us in cleartext before we
+    finish the handshake. Conversely, TLS against a TLS port that answers
+    in cleartext (a STARTTLS-only server) looks the same from here."""
+    if isinstance(exc, ssl.SSLError) and \
+            "wrong version number" in str(exc).lower():
+        return (f"the server at {host}:{port} did not answer with TLS. "
+                f"Check the port for this server: SSL usually uses 563, "
+                f"unencrypted usually 119 (check your provider's docs).")
+    if isinstance(exc, (ConnectionResetError, ConnectionAbortedError)):
+        return (f"the connection to {host}:{port} was dropped during the "
+                f"TLS handshake; check whether this port expects SSL or "
+                f"plain NNTP.")
+    return f"{exc}"
+
+
 def _has_body(code: int, message: str, expect: bool) -> bool:
     """Decide whether a reply carries a lone-'.'-terminated body.
 
@@ -111,8 +130,14 @@ class NNTPClient:
                                                  self.timeout)
         if self.use_ssl:
             ctx = ssl.create_default_context()
-            self.sock = ctx.wrap_socket(self.sock,
-                                        server_hostname=self.host)
+            try:
+                self.sock = ctx.wrap_socket(self.sock,
+                                            server_hostname=self.host)
+            except ssl.SSLError as e:
+                raise OSError(_ssl_misuse_hint(self.host, self.port, e)) from e
+            except (ConnectionResetError, ConnectionAbortedError) as e:
+                raise OSError(
+                    _ssl_misuse_hint(self.host, self.port, e)) from e
         self.sock.settimeout(self.read_timeout)
         code, msg = self._read_response()
         if code != 200:

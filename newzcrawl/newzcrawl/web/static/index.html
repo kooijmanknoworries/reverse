@@ -503,11 +503,11 @@ kbd{background:#eef1f4;border:1px solid #cdd6dd;border-bottom-width:2px;
           <div>
             <label>Port :</label>
             <select id="srvPort">
+              <option value="563" selected>563</option>
               <option value="119">119</option>
               <option value="80">80</option>
-              <option value="443" selected>443</option>
+              <option value="443">443</option>
               <option value="535">535</option>
-              <option value="563">563</option>
               <option value="8080">8080</option>
             </select>
           </div>
@@ -516,6 +516,7 @@ kbd{background:#eef1f4;border:1px solid #cdd6dd;border-bottom-width:2px;
       <div class="fld"><label>Choose a Server Nickname :</label>
         <input type="text" id="srvNick" placeholder="my news server"></div>
       <div class="chk"><input type="checkbox" id="srvSSL" checked> Use Encrypted Server Connections ( SSL )</div>
+      <div class="hint" style="margin:-6px 0 6px 22px">SSL = port 563 &middot; unencrypted = port 119 (check with your provider)</div>
       <div style="border-top:1px solid var(--line-soft);margin:10px 0"></div>
       <div class="fld">
         <div class="chk" style="margin-top:0"><input type="checkbox" id="srvAuth" checked> Server Requires Login</div>

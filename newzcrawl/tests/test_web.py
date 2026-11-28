@@ -382,3 +382,30 @@ def test_static_traversal_blocked(app):
     except (urllib.error.HTTPError, urllib.error.URLError):
         raised = True
     assert raised
+
+
+def test_connect_ssl_port_mismatch_reports_advice(app):
+    """SSL on a plaintext port must produce an actionable port hint,
+    not the raw [SSL: WRONG_VERSION_NUMBER] text."""
+    base, _, cfg = app
+    cfg.set("use_ssl", True)  # mock server is plaintext -> handshake fails
+    r = _post(base, "/api/connect", "{}")
+    assert r["ok"] is False
+    assert "WRONG_VERSION_NUMBER" not in r["error"]
+    assert "did not answer with TLS" in r["error"]
+    assert "563" in r["error"]
+
+
+def test_groups_reports_unreachable_server(app):
+    base, core, cfg = app
+
+    def bad_factory():
+        c = NNTPClient("127.0.0.1", cfg.get("port"), timeout=15,
+                       use_ssl=True)  # mock is plaintext -> fails
+        c.connect()
+        return c
+
+    core.client_factory = bad_factory
+    r = _get(base, "/api/groups", ok=False)
+    assert "server not reachable" in r["error"]
+    assert "did not answer with TLS" in r["error"]

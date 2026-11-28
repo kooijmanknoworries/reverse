@@ -9,7 +9,8 @@ from newzcrawl.config import Config
 
 def test_defaults_loaded(tmp_path):
     c = Config(str(tmp_path / "s.json"))
-    assert c.get("port") == 119
+    assert c.get("port") == 563  # SSL default port
+    assert c.get("use_ssl") is True
     assert c.get("download_crc_checking_yenc") is True
     assert c.get("threads_article_decoder") == 2
     assert c.get("download_auto_repair") is False
@@ -56,7 +57,7 @@ def test_corrupt_file_falls_back_to_defaults(tmp_path):
     with open(p, "w") as f:
         f.write("{ not json ]")
     c = Config(p)
-    assert c.get("port") == 119
+    assert c.get("port") == 563
 
 
 def test_schema_shape(tmp_path):

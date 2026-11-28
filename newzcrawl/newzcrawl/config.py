@@ -23,7 +23,7 @@ from typing import Any
 DEFAULTS: dict[str, tuple[str, Any, str]] = {
     # --- connection ---
     "host": ("str", "news.example.org", "NNTP server host"),
-    "port": ("int", 119, "NNTP server port"),
+    "port": ("int", 563, "NNTP server port (563 = SSL, 119 = plain)"),
     "username": ("str", "", "NNTP username"),
     "password": ("str", "", "NNTP password (stored in portable settings.json)"),
     "use_ssl": ("bool", True, "Use an encrypted (SSL) NNTP connection"),

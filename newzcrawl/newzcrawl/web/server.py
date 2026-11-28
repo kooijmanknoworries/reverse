@@ -23,6 +23,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 from newzcrawl.extract import ARCHIVE_EXTS as _ARCHIVE_EXTS
+from newzcrawl.nntp_client import NNTPError
 
 STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 
@@ -323,8 +324,10 @@ def api_connect(core: Core, query, body):
         core.last_error = f"NNTP {e.code}: {e.message}"
         return {"ok": False, "error": core.last_error}
     except OSError as e:
+        # OSError includes TLS handshake failures; NNTPClient.connect()
+        # already turns SSL/port mismatches into an actionable sentence.
         core.connected = False
-        core.last_error = f"connection error: {e}"
+        core.last_error = str(e)
         return {"ok": False, "error": core.last_error}
 
 
@@ -332,7 +335,12 @@ def api_groups(core: Core, query, body):
     pat = (query.get("filter") or [""])[0].strip()
     if pat and not any(c in pat for c in "*?"):
         pat += "*"  # treat a bare prefix as a wildcard search
-    client = core.connection_factory()
+    try:
+        client = core.connection_factory()
+    except (OSError, NNTPError) as e:
+        core.connected = False
+        core.last_error = str(e)
+        raise _ApiError(f"server not reachable: {e}", 502)
     try:
         if pat:
             groups = client.list_groups(pat)
@@ -637,7 +645,12 @@ def api_search(core: Core, query, body):
     groups = payload.get("groups") or (query.get("groups") or [""])
     groups = [g for g in groups if g] or None
     limit = int(payload.get("limit", 100))
-    hits = core.search.search(q, groups=groups, limit=limit)
+    try:
+        hits = core.search.search(q, groups=groups, limit=limit)
+    except (OSError, NNTPError) as e:
+        core.connected = False
+        core.last_error = str(e)
+        raise _ApiError(f"server not reachable: {e}", 502)
     return {"query": q, "hits": [
         {"group": h.group, "num": h.article_number, "mid": h.message_id,
          "subject": h.subject, "from": h.from_, "date": h.date,
