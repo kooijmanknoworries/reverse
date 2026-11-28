@@ -101,9 +101,11 @@ def build_core(settings_path: str | None = None) -> Core:
     from newzcrawl.search import LocalHeaderSearch
     core.search = LocalHeaderSearch(factory, window=2000)
 
-    # PAR2 repair.
+    # PAR2 repair (resolve the binary against the app dir like Unpack,
+    # so the bundled tools/par2/par2.exe is found even when the app is
+    # frozen/installed and the CWD is somewhere else).
     from newzcrawl.repair import Par2
-    core.repair = Par2(cfg.get("par2cmdline_path"))
+    core.repair = Par2(core._resolve_tool("par2cmdline_path"))
 
     # Start the auto-repair watcher if enabled.
     if cfg.get("download_auto_repair"):

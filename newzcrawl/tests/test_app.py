@@ -7,6 +7,50 @@ import sys
 import pytest
 
 from newzcrawl import app as appmod
+import json
+
+
+# ---------------------------------------------------------------------------
+# build_core tool-path resolution (must work when CWD != app dir, e.g. frozen)
+# ---------------------------------------------------------------------------
+
+def test_build_core_resolves_bundled_tools_relative_to_app_dir(tmp_path, monkeypatch):
+    """When the app is installed/frozen the CWD is not the app folder, so
+    relative bundled-tool paths (tools/par2/par2.exe) must resolve against
+    app_root(), not the CWD. Regression for auto-repair silently being off.
+    """
+    app_dir = tmp_path / "app"
+    data_dir = tmp_path / "data"
+    # build a fake portable layout with dummy tool binaries
+    for rel in ("tools/par2/par2.exe", "tools/unpack/unpack.exe",
+                "tools/7z/7z.exe"):
+        p = app_dir / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(b"\x00")
+
+    settings = data_dir / "settings.json"
+    data_dir.mkdir(parents=True, exist_ok=True)
+    settings.write_text(json.dumps({
+        "host": "news.example.org", "port": 563, "use_ssl": True,
+        "par2cmdline_path": "tools/par2/par2.exe",
+        "unpack_path": "tools/unpack/unpack.exe",
+        "sevenzip_path": "tools/7z/7z.exe",
+    }), encoding="utf-8")
+
+    # point the app at our fake layout, and run build_core from an unrelated CWD
+    monkeypatch.setattr(appmod, "app_root", lambda: str(app_dir))
+    monkeypatch.setattr(appmod, "data_dir", lambda: str(data_dir))
+    monkeypatch.setattr(appmod, "default_settings_path", lambda: str(settings))
+    monkeypatch.chdir(tmp_path)  # CWD deliberately NOT the app dir
+
+    core = appmod.build_core(settings_path=str(settings))
+
+    # both bundled tools must be found and "available" regardless of CWD
+    assert core.repair.available, "par2 binary not resolved against app dir"
+    assert os.path.exists(core.repair.binary)
+    assert core.extractor is not None and core.extractor.available
+    assert os.path.exists(core.extractor.unpack_exe)
+
 
 
 # ---------------------------------------------------------------------------
