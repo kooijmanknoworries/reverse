@@ -30,10 +30,9 @@
   SSL 563 works, 119 is plaintext (no STARTTLS advertised).
 
 ## Open
-- None. v0.2.2 installed on the VM and verified end-to-end. If the user
-  downloads a fresh portable build, the GitHub Releases still point at 0.1.0/
-  0.2.0 — a 0.2.2 release asset (Setup exe) should be published if they want
-  the installer to carry the SSL + BOM + par2 fixes.
+- None. v0.2.2 installed on the VM and verified end-to-end; published as
+  GitHub release v0.2.2 (Setup exe + portable zip, sha256-verified) at
+  https://github.com/kooijmanknoworries/reverse/releases/tag/v0.2.2
 
 ## Notes
 - Run: python -m newzcrawl.app (or --browser/--headless).
@@ -45,5 +44,9 @@
   Install over existing: `Start-Process dist\NewzCrawl-Setup-<ver>.exe -ArgumentList /SILENT -Wait`.
 - VM installed app: C:\Users\dev\AppData\Local\Programs\NewzCrawl;
   user data + settings.json: %APPDATA%\NewzCrawl.
+- Publishing a release: build on VM (see above) + portable zip
+  (dist/portable/ = NewzCrawl.exe + NewzCrawl.bat + tools\*, Compress-Archive),
+  scp both back, POST /releases (tag vX.Y.Z), then upload assets to
+  upload_url with ?name=... (Content-Type octet-stream / zip).
 - tools/ is bundled in-repo (par2.exe, 7z.exe, unpack/ self-contained .NET8).
 - Original NewsLeecher binaries at repo root are analysis refs — never modify.
