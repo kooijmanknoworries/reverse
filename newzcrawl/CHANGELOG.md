@@ -2,6 +2,28 @@
 
 All notable changes to NewzCrawl are documented here.
 
+## v0.3.3 - 2026-11-29
+
+### Updated
+* **Bundled Unpack upgraded to v1.2.0.** `tools/unpack/` is now the Unpack
+  v1.2.0 bundle (self-contained .NET 8, rebuilt on runtime 8.0.34),
+  replacing the v1.0.0 build. New in Unpack that NewzCrawl now ships:
+  * **Delete the archive after a verified extraction** (opt-in, off by
+    default) — in the Unpack GUI / watch folder the original archive and
+    every part of a split set are removed only after a complete, verified
+    extraction (full 7-Zip integrity test passed); never on a failed
+    password search, a partial/missing-volume result, an "already present"
+    no-op, or a locked file. Remembered in `unpack.settings.json`.
+  * The v1.1.1 watch-folder fixes — existing files are never overwritten
+    (`-aos`) and unencrypted archives are extracted even without a password
+    list (no password tried first).
+  NewzCrawl's one-shot extraction driver calls
+  `unpack.exe <archive> <password-list.txt>` (the same CLI contract, exit
+  codes 0/1/2/3/130), which NewzCrawl uses unchanged, so no changes to
+  `extract.py` were needed. The delete-archive option is a GUI/watch feature
+  and does not affect NewzCrawl's automatic extraction (which always keeps
+  the archive).
+
 ## v0.3.2 - 2026-11-29
 
 ### Updated

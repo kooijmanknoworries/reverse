@@ -24,5 +24,42 @@ HOW TO USE (2 steps):
     the available parts. Get the missing parts and re-run
     for the complete archive.
 
+WATCH FOLDER (automatic mode):
+
+  - Choose a "Directory to monitor" and press START WATCHING
+    (uses the same password list as above).
+  - Leave the app open: every archive that lands in that folder
+    is password-checked and extracted into "unpack_<name>".
+  - Archives WITHOUT a password are extracted automatically too
+    (a password list is not required; it only adds more tries).
+  - Files that already exist are NEVER overwritten.
+  - Incomplete archives (still copying, missing split parts)
+    are NOT extracted; they are retried until the parts arrive.
+  - No Windows service needed - it stops when you close the app.
+
+  Log files (in this folder):
+    extracted.txt = one entry per successful extract: archive,
+                    the password that worked, date and file names
+    unpack.log    = running activity log: every outcome and error,
+                    including the exact 7-Zip message for diagnosis
+
+DELETE ARCHIVE AFTER EXTRACTION (v1.2.0, off by default):
+
+  - Check "Delete the archive after a verified extraction" (manual mode)
+    or "Delete verified archives" (watch folder) to make Unpack remove
+    the original archive (and every part of a split archive) right after
+    its content has been extracted and verified.
+  - Safety rules: the archive is only deleted when the extraction is
+    complete and verified (full 7-Zip integrity test passed) - never on
+    a failed password search, a partial/missing-volume result, or when
+    the files already existed and nothing new was extracted.
+  - The choice is remembered (unpack.settings.json). Uncheck it any time
+    to keep your archives.
+
+REMEMBERED PATHS:
+
+  - Your last archive, password list and watched folder are saved
+    in "unpack.settings.json" (this folder) and restored next time.
+
 TIP: copy the whole Unpack folder to a USB stick to use it
 on any Windows 10/11 x64 PC - no installation needed.

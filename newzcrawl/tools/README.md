@@ -29,8 +29,8 @@ a `monitor` engine. NewzCrawl uses both:
 
 ## `tools/unpack/`
 The **Unpack** app (self-contained .NET 8, Windows 10/11 x64;
-https://github.com/kooijmanknoworries/unpack) — a portable archive
-password extractor. NewzCrawl drives its CLI:
+https://github.com/kooijmanknoworries/unpack) **v1.2.0** — a portable
+archive password extractor. NewzCrawl drives its CLI:
 
 ```
 unpack.exe <archive> <password-list.txt>
@@ -42,6 +42,16 @@ watches `downloads/` and calls this automatically for ready archives (see
 `newzcrawl/extract.py`). Add the passwords of your encrypted archives to
 `passwords.txt` next to the app (or point `password_list_path` at your own
 list).
+
+**v1.2.0** adds (in the Unpack GUI / watch mode — not used by NewzCrawl's
+one-shot CLI driver, which always keeps the archive):
+* an opt-in **"delete the archive after a verified extraction"** — the
+  original archive and every part of a split set are removed only after a
+  complete, verified extraction; never on a failed password search or a
+  partial/missing-volume result (off by default, remembered in
+  `unpack.settings.json`);
+* the v1.1.1 watch-folder fixes — existing files are never overwritten
+  (`-aos`) and unencrypted archives are tried first with no password.
 
 All tool paths are configurable in the app (Settings → `sevenzip_path`,
 `par2_path`, `unpack_path`), either relative to the app folder (as

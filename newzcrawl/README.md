@@ -29,10 +29,14 @@ Python to install. Available as a **portable folder** or a per-user
   renamed download parts.
 - **Auto extraction** — watches `downloads/` and, when an archive is ready
   (complete), extracts it using the bundled **Unpack** app
-  (https://github.com/kooijmanknoworries/unpack). For **password-protected**
-  archives it tries every password in a configurable **password list** and
-  unpacks on the first match. Archived downloads are extracted as soon as
-  they finish.
+  (https://github.com/kooijmanknoworries/unpack) **v1.2.0**. For
+  **password-protected** archives it tries every password in a configurable
+  **password list** and unpacks on the first match. Archived downloads are
+  extracted as soon as they finish. Unpack v1.2.0 also gains an optional
+  "delete the archive after a verified extraction" (off by default; in the
+  Unpack GUI / watch mode — NewzCrawl's one-shot driver always keeps the
+  archive) and the watch-folder fixes of v1.1.1 (never overwrites existing
+  files, retries incomplete split sets).
 - **Local web UI** — a single-page dashboard (connection, NZB download,
   group browsing, search, repair, **extract**, settings) served on
   `127.0.0.1` only.
