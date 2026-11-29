@@ -14,3 +14,7 @@ downloads/
 build/
 dist/
 *.spec.bak
+
+# Release artifacts (published to GitHub Releases, not stored in-repo)
+NewzCrawl-Setup-*.exe
+NewzCrawl-*-portable.zip
