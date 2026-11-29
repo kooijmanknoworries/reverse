@@ -1,6 +1,22 @@
 # NewzCrawl (reverse repo) — project memory
 
 ## Status
+- v0.3.1 (2026-11-29): **Bundled ParPar upgraded to v1.2.0.** `tools/par2/par2.exe`
+  is now the ParPar v1.2.0 CLI (replaces v1.1.1, which "didn't work" in some
+  cases). The v1.2.0 CLI is NOT one of the ParPar GitHub *release* assets
+  (those are the ~71 MB WPF app); it is built from the `Par2.Cli` console
+  project at tag v1.2.0:
+  `dotnet publish Par2.Cli\Par2.Cli.csproj -c Release -r win-x64 --self-contained true
+   -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true
+   -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o out` → ~35 MB `par2.exe`.
+  New v1.2.0 features NewzCrawl now benefits from: salvage of damaged `.par2`
+  volumes, matching renamed download parts (`x.7z.001.1`), clearer "waiting"
+  message, `.par2` deletion + per-file repair logged, monitor skips unchanged
+  sets. The CLI contract NewzCrawl drives (create/verify/repair/monitor +
+  `set <id>: ...` log lines) is UNCHANGED, so no repair.py changes were needed.
+  Verified on the VM: create→verify→corrupt→repair, and `monitor -t2 <dir>`
+  repairing a corrupt set then removing its 9 `.par2` files. 159 tests pass.
+  Published as GitHub release v0.3.1.
 - v0.3.0 (2026-11-29): **ParPar v1.1.1 integration.** Repair engine switched
   from par2cmdline to ParPar (kooijmanknoworries/parpar) v1.1.1 CLI
   (create/verify/repair/monitor). Auto-repair now uses ParPar's long-lived
@@ -46,8 +62,8 @@
   SSL 563 works, 119 is plaintext (no STARTTLS advertised).
 
 ## Open
-- None. v0.3.0 verified end-to-end on the VM and published at
-  https://github.com/kooijmanknoworries/reverse/releases/tag/v0.3.0
+- None. v0.3.1 (ParPar v1.2.0) verified end-to-end on the VM and published at
+  https://github.com/kooijmanknoworries/reverse/releases/tag/v0.3.1
 
 ## Notes
 - Run: python -m newzcrawl.app (or --browser/--headless).
@@ -69,4 +85,11 @@
   scp both back, POST /releases (tag vX.Y.Z), then upload assets to
   upload_url with ?name=... (Content-Type octet-stream / zip).
 - tools/ is bundled in-repo (par2.exe, 7z.exe, unpack/ self-contained .NET8).
+- **To rebuild the bundled `tools/par2/par2.exe` at a new ParPar version:** the
+  GitHub *release* assets are the ~71 MB WPF app (`parpar-<v>-win-x64.exe`),
+  NOT the CLI. Clone parpar, `git checkout v<ver>`, then on the VM:
+  `dotnet publish Par2.Cli\Par2.Cli.csproj -c Release -r win-x64 --self-contained true
+   -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true
+   -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o out` →
+  `out\par2.exe` (~35 MB). scp it to `newzcrawl/tools/par2/par2.exe`.
 - Original NewsLeecher binaries at repo root are analysis refs — never modify.

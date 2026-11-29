@@ -9,9 +9,11 @@ collect by hand. They live here in the source tree and under the app's
 7-Zip command line (7-Zip 26.05, x64; https://www.7-zip.org/a/).
 
 ## `tools/par2/par2.exe`
-**ParPar** (https://github.com/kooijmanknoworries/parpar) — a self-contained,
-zero-install, Windows 10/11 x64 PAR 2.0 recovery-volume tool (built from the
-`Par2.Cli` console project, so nothing needs to be installed on the target).
+**ParPar** (https://github.com/kooijmanknoworries/parpar) **v1.2.0** — a
+self-contained, zero-install, Windows 10/11 x64 PAR 2.0 recovery-volume tool
+(built from the `Par2.Cli` console project, so nothing needs to be installed
+on the target). v1.2.0 adds salvage of partially-damaged recovery volumes
+and matching of renamed download parts (e.g. `movie.7z.001.1`).
 It speaks the same `create` / `verify` / `repair` verbs as par2cmdline and adds
 a `monitor` engine. NewzCrawl uses both:
 

@@ -15,7 +15,7 @@
 ; ---------------------------------------------------------------------------
 
 #define MyAppName "NewzCrawl"
-#define MyAppVersion "0.3.0"
+#define MyAppVersion "0.3.1"
 #define MyAppPublisher "NewzCrawl"
 #define MyAppExeName "NewzCrawl.exe"
 
