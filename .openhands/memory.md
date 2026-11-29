@@ -1,6 +1,21 @@
 # NewzCrawl (reverse repo) — project memory
 
 ## Status
+- v0.3.3 (2026-11-29): **Bundled Unpack upgraded to v1.2.0.** `tools/unpack/`
+  is now the official Unpack v1.2.0 release bundle (self-contained .NET 8,
+  runtime 8.0.34; 260 top-level entries + 13 locale dirs), replacing the old
+  v1.0.0 build. New in Unpack: opt-in "delete the archive after a verified
+  extraction" (off by default, GUI/watch mode only — NewzCrawl's one-shot
+  CLI driver always keeps the archive; remembered in `unpack.settings.json`)
+  + v1.1.1 watch-folder fixes (`-aos` never overwrites, unencrypted first).
+  **Unpack CLI contract UNCHANGED** (`unpack.exe <archive> <password-list.txt>`,
+  exit 0/1/2/3/130), so extract.py was untouched. Verified on VM: v1.2.0 CLI
+  extracted a pw-protected 7z (pw found 2nd try, exit 0, archive kept),
+  wrong-pw list → exit 1, missing archive → exit 2; installed-app e2e via
+  `/api/extract/file` extracted an encrypted archive from `%APPDATA%\NewzCrawl\downloads`.
+  159 tests pass. NOTE: the official release bundle ships BOTH
+  `mscordaccore_amd64_amd64_8.0.33*` and `8.0.34*` debuggables — that's how
+  the upstream asset is (harmless; kept for byte-exact match with release).
 - v0.3.2 (2026-11-29): **Bundled ParPar upgraded to v1.3.0.** `tools/par2/par2.exe`
   is the ParPar v1.3.0 CLI (replaces v1.2.0). New: repair of files with bytes
   deleted/inserted mid-file (shifted blocks found by a sliding rolling-CRC-32
@@ -39,8 +54,8 @@
   SSL 563 works, 119 is plaintext (no STARTTLS advertised).
 
 ## Open
-- None. v0.3.2 (ParPar v1.3.0) verified end-to-end on the VM and published at
-  https://github.com/kooijmanknoworries/reverse/releases/tag/v0.3.2
+- None. v0.3.3 (Unpack v1.2.0) verified end-to-end on the VM and published at
+  https://github.com/kooijmanknoworries/reverse/releases/tag/v0.3.3
 
 ## Notes
 - The ParPar CLI is NOT one of the ParPar GitHub *release* assets (those are
@@ -80,4 +95,12 @@
    -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true
    -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o out` →
   `out\par2.exe` (~35 MB). scp it to `newzcrawl/tools/par2/par2.exe`.
+- **To update the bundled `tools/unpack/` to a new Unpack version:** the
+  GitHub release asset `Unpack-v<ver>-win-x64.zip` is exactly the portable
+  folder (unzips to `Unpack\`, self-contained .NET 8, CLI mode =
+  `unpack.exe <archive> <password-list.txt>`, exit 0/1/2/3/130). Download it
+  via the API (`releases/assets/<id>`, Accept: octet-stream), then
+  `rm -rf newzcrawl/tools/unpack && cp -a <extracted>/Unpack newzcrawl/tools/unpack`
+  (whole-folder swap; every framework .dll changes between runtime builds).
+  Verify `unpack.deps.json` shows the new `unpack/<ver>` before building.
 - Original NewsLeecher binaries at repo root are analysis refs — never modify.
