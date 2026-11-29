@@ -2,6 +2,36 @@
 
 All notable changes to NewzCrawl are documented here.
 
+## v0.3.4 - 2026-11-29
+
+### Updated
+* **Bundled Unpack upgraded to v1.4.0.** `tools/unpack/` is now the Unpack
+  v1.4.0 bundle (self-contained .NET 8, rebuilt on runtime 8.0.34), replacing
+  the v1.2.0 build. New in Unpack v1.4.0 that NewzCrawl now ships:
+  * **Automatic detection and joining of generic split archive parts** —
+    archives cut by an external splitter (`archive.zip.part001/.part002/…`,
+    `archive.rar.001/.002/…`) are combined back into the original file and
+    then run through the normal password search + extraction. Available in
+    the Unpack GUI (a "Combine split parts" checkbox, remembered in
+    `unpack.settings.json`) and via the new opt-in CLI flag
+    `unpack.exe <archive> <password-list.txt> [--join]` (off by default).
+  * **Watch mode self-heals still-arriving split sets** — it never extracts
+    while a set is incomplete (a gap like missing part 002 is detected and
+    retried), reports "combined archive does not open yet — waiting for the
+    remaining split parts" instead of a misleading "not a readable archive"
+    error, and rebuilds the combined file and retries immediately when more
+    parts land. Existing combined files are never re-joined.
+  * **Auto-delete now covers generic split parts** — when a joined archive is
+    extracted and verified, all original parts and the combined file are
+    removed (still off by default, GUI/watch mode only).
+  NewzCrawl's one-shot extraction driver calls `unpack.exe <archive>
+  <password-list.txt>` — the same 2-argument contract (exit codes 0/1/2/3/130),
+  so no changes to `extract.py` were needed. NewzCrawl's own auto-extraction
+  already groups complete Usenet/RAR split sets (e.g. `movie.part01.rar`,
+  `movie.001`) and hands the lowest part to Unpack; the new `--join` flag
+  covers the separate "generic splitter" naming (`archive.zip.part001/…`) and
+  is used by the Unpack GUI / watch mode, not NewzCrawl's CLI driver.
+
 ## v0.3.3 - 2026-11-29
 
 ### Updated

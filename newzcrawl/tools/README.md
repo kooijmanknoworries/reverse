@@ -29,7 +29,7 @@ a `monitor` engine. NewzCrawl uses both:
 
 ## `tools/unpack/`
 The **Unpack** app (self-contained .NET 8, Windows 10/11 x64;
-https://github.com/kooijmanknoworries/unpack) **v1.2.0** — a portable
+https://github.com/kooijmanknoworries/unpack) **v1.4.0** — a portable
 archive password extractor. NewzCrawl drives its CLI:
 
 ```
@@ -43,13 +43,21 @@ watches `downloads/` and calls this automatically for ready archives (see
 `passwords.txt` next to the app (or point `password_list_path` at your own
 list).
 
-**v1.2.0** adds (in the Unpack GUI / watch mode — not used by NewzCrawl's
+**v1.4.0** adds (in the Unpack GUI / watch mode — not used by NewzCrawl's
 one-shot CLI driver, which always keeps the archive):
-* an opt-in **"delete the archive after a verified extraction"** — the
-  original archive and every part of a split set are removed only after a
-  complete, verified extraction; never on a failed password search or a
-  partial/missing-volume result (off by default, remembered in
-  `unpack.settings.json`);
+* **automatic detection and joining of generic split archive parts** —
+  files cut by an external splitter (`archive.zip.part001/.part002/…`,
+  `archive.rar.001/.002/…`) are combined back into the original archive and
+  then cracked + extracted normally; watch mode self-heals a set whose
+  parts are still arriving (never extracts while incomplete, waits and
+  re-joins as parts land) and never re-joins a combined file that already
+  exists. Native multi-volume sets (`.rar`+`.r00…`, `.7z`+`.7z.001…`) are
+  still opened directly by 7-Zip and never joined;
+* the v1.2.0 opt-in **"delete the archive after a verified extraction"** —
+  the original archive and every part of a split set (including joined
+  generic parts) are removed only after a complete, verified extraction;
+  never on a failed password search or a partial/missing-volume result (off
+  by default, remembered in `unpack.settings.json`);
 * the v1.1.1 watch-folder fixes — existing files are never overwritten
   (`-aos`) and unencrypted archives are tried first with no password.
 

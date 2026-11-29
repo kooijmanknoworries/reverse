@@ -1,45 +1,39 @@
 # NewzCrawl (reverse repo) — project memory
 
 ## Status
-- v0.3.3 (2026-11-29): **Bundled Unpack upgraded to v1.2.0.** `tools/unpack/`
-  is now the official Unpack v1.2.0 release bundle (self-contained .NET 8,
-  runtime 8.0.34; 260 top-level entries + 13 locale dirs), replacing the old
-  v1.0.0 build. New in Unpack: opt-in "delete the archive after a verified
-  extraction" (off by default, GUI/watch mode only — NewzCrawl's one-shot
-  CLI driver always keeps the archive; remembered in `unpack.settings.json`)
-  + v1.1.1 watch-folder fixes (`-aos` never overwrites, unencrypted first).
-  **Unpack CLI contract UNCHANGED** (`unpack.exe <archive> <password-list.txt>`,
-  exit 0/1/2/3/130), so extract.py was untouched. Verified on VM: v1.2.0 CLI
-  extracted a pw-protected 7z (pw found 2nd try, exit 0, archive kept),
-  wrong-pw list → exit 1, missing archive → exit 2; installed-app e2e via
-  `/api/extract/file` extracted an encrypted archive from `%APPDATA%\NewzCrawl\downloads`.
-  159 tests pass. NOTE: the official release bundle ships BOTH
-  `mscordaccore_amd64_amd64_8.0.33*` and `8.0.34*` debuggables — that's how
-  the upstream asset is (harmless; kept for byte-exact match with release).
-- v0.3.2 (2026-11-29): **Bundled ParPar upgraded to v1.3.0.** `tools/par2/par2.exe`
-  is the ParPar v1.3.0 CLI (replaces v1.2.0). New: repair of files with bytes
-  deleted/inserted mid-file (shifted blocks found by a sliding rolling-CRC-32
-  window + MD5 confirm, rebuilt file verified against stored full-file MD5,
-  damaged original kept as `.1`). CLI contract NewzCrawl drives is UNCHANGED,
-  so no repair.py changes. Verified on the VM: 1 MB set, 60 KB mid-file
-  deletion → one-shot `r` repaired it (MD5 match, `.1` kept); `monitor -t2`
-  repaired a corrupted set and removed its 5 `.par2` files. 159 tests pass.
-- v0.3.1 (2026-11-29): **Bundled ParPar v1.2.0** (superseded). Salvage of
-  damaged `.par2` volumes, matching renamed download parts (`x.7z.001.1`),
-  monitor skips unchanged sets.
-- v0.3.0 (2026-11-29): **ParPar v1.1.1 integration** (superseded by v0.3.1).
-  Repair engine switched from par2cmdline to ParPar's CLI. Key mechanics
-  still in force: auto-repair runs ParPar's long-lived `monitor` engine
-  (`par2.exe monitor -t<seconds> <downloads>` — interval is ONE token, not
-  `-t <seconds>`) and parses set-level log lines into
-  verified/repaired/waiting/error; the one-shot scan (RepairWatcher.scan_once,
-  also /api/repair/scan) groups main+volume .par2 files by set -> one result
-  per set; settings migrate `par2cmdline_path` -> `par2_path`. The monitor
-  deletes a set's .par2 files after a successful repair; the one-shot scan
-  does not (that's by design).
+- v0.3.4 (2026-11-29): **Bundled Unpack upgraded to v1.4.0.** `tools/unpack/`
+  is now the official Unpack v1.4.0 release bundle (self-contained .NET 8,
+  runtime 8.0.34; 469 files, 13 locale dirs; ships `unpack.pdb` — kept for
+  byte-exact match with the release). New in Unpack: **auto detection +
+  joining of generic split parts** (`archive.zip.part001/…`, `archive.rar.001/…`)
+  in GUI (checkbox) + watch mode (self-heals still-arriving sets; never
+  re-joins an existing combined file) + opt-in CLI flag
+  `unpack.exe <archive> <password-list.txt> [--join]`. **The 2-arg CLI
+  contract NewzCrawl drives is UNCHANGED** (exit 0/1/2/3/130, `--join` off
+  by default), so extract.py is untouched. NOTE the two split conventions are
+  different: NewzCrawl's `_split_key` groups Usenet/RAR parts
+  (`movie.part01.rar`, `movie.001`) and hands the lowest part to Unpack;
+  `--join` covers the external-splitter naming and is used by Unpack's
+  GUI/watch, not NewzCrawl's CLI driver. Verified on VM: v1.4.0 CLI encrypted
+  7z (exit 0, `unpack_enc/` next to archive), wrong-pw list (exit 1), and
+  `--join` re-joined a byte-split `movie.zip.part001/.part002` and extracted
+  it (exit 0); installed-app e2e: `/api/status` → 0.3.4, `/api/extract/file`
+  extracted an encrypted 7z from `%APPDATA%\NewzCrawl\downloads`. 159 tests pass.
+- v0.3.3 (2026-11-29): **Bundled Unpack v1.2.0** (superseded). Opt-in
+  "delete archive after verified extraction" (GUI/watch only), v1.1.1 watch
+  fixes. Unpack CLI contract unchanged, extract.py untouched.
+- v0.3.2 (2026-11-29): **Bundled ParPar v1.3.0** `tools/par2/par2.exe`
+  (supersedes v1.2.0/v1.1.1/v1.1.0). Key mechanics still in force: auto-repair
+  runs ParPar's long-lived `monitor` engine (`par2.exe monitor -t<seconds>
+  <downloads>` — interval is ONE token) parsing set-level log lines into
+  verified/repaired/waiting/error; one-shot scan (RepairWatcher.scan_once,
+  /api/repair/scan) groups main+volume .par2 by set -> one result per set;
+  settings key `par2_path` (was `par2cmdline_path`). v1.3.0 repairs
+  mid-file-deletion damage (sliding rolling-CRC-32 window + MD5 confirm,
+  rebuild+verify, damaged original kept as `.1`).
 - v0.2.2: SSL fix (defaults port 563 + use_ssl, friendly TLS error),
-  UTF-8-BOM-tolerant settings loader, and par2cmdline_path resolved against
-  app_root() not CWD (auto-repair had silently never run in the frozen build).
+  UTF-8-BOM-tolerant settings loader, tool paths resolved against app_root()
+  not CWD (they had silently never run in the frozen build).
 - v0.2.0: classic NewsLeecher-style tabbed web UI.
 - App: pure-stdlib Python Usenet client + bundled tools (par2, 7z, Unpack),
   desktop window via pywebview, web UI on 127.0.0.1:8765.
@@ -54,8 +48,8 @@
   SSL 563 works, 119 is plaintext (no STARTTLS advertised).
 
 ## Open
-- None. v0.3.3 (Unpack v1.2.0) verified end-to-end on the VM and published at
-  https://github.com/kooijmanknoworries/reverse/releases/tag/v0.3.3
+- None. v0.3.4 (Unpack v1.4.0) verified end-to-end on the VM and published at
+  https://github.com/kooijmanknoworries/reverse/releases/tag/v0.3.4
 
 ## Notes
 - The ParPar CLI is NOT one of the ParPar GitHub *release* assets (those are
@@ -98,9 +92,15 @@
 - **To update the bundled `tools/unpack/` to a new Unpack version:** the
   GitHub release asset `Unpack-v<ver>-win-x64.zip` is exactly the portable
   folder (unzips to `Unpack\`, self-contained .NET 8, CLI mode =
-  `unpack.exe <archive> <password-list.txt>`, exit 0/1/2/3/130). Download it
+  `unpack.exe <archive> <password-list.txt>`, exit 0/1/2/3/130; v1.4.0 adds an
+  opt-in third arg `--join` for generic split parts, off by default). Download
   via the API (`releases/assets/<id>`, Accept: octet-stream), then
   `rm -rf newzcrawl/tools/unpack && cp -a <extracted>/Unpack newzcrawl/tools/unpack`
-  (whole-folder swap; every framework .dll changes between runtime builds).
+  (whole-folder swap; usually only `unpack.dll`/`unpack.exe`/`unpack.deps.json`
+  differ — the .NET runtime DLLs are byte-identical between builds).
   Verify `unpack.deps.json` shows the new `unpack/<ver>` before building.
+  GOTCHA: `zipfile`/`unzip` extraction drops the +x bit the repo committed —
+  re-apply it from `git ls-files -s tools/unpack/` (mode 100755) after the
+  swap, or every .dll shows as a mode-only change. v1.4.0 also ships
+  `unpack.pdb` in the release (v1.2.0 didn't); keep it for byte-exact match.
 - Original NewsLeecher binaries at repo root are analysis refs — never modify.
