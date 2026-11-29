@@ -20,12 +20,13 @@ Python to install. Available as a **portable folder** or a per-user
 - **Local header search** — case-insensitive subject search over recent
   headers on the connected server, with `from:` and `groups:` filters.
 - **PAR2 repair** — verify/repair incomplete binaries via the bundled
-  [ParPar](https://github.com/kooijmanknoworries/parpar) **v1.2.0** PAR 2.0
+  [ParPar](https://github.com/kooijmanknoworries/parpar) **v1.3.0** PAR 2.0
   tool, plus an **auto-repair watcher** that runs ParPar's `monitor` engine
   over `downloads/` and repairs any incomplete PAR2 sets (removing a set's
-  `.par2` files once it is verified or repaired). ParPar v1.2.0 adds salvage
-  of partially-damaged recovery volumes (a damaged `.par2` no longer voids
-  the whole set) and matching of renamed download parts.
+  `.par2` files once it is verified or repaired). ParPar v1.3.0 repairs
+  files with bytes deleted from the middle (shifted blocks, previously
+  unrecoverable), salvages partially-damaged recovery volumes, and matches
+  renamed download parts.
 - **Auto extraction** — watches `downloads/` and, when an archive is ready
   (complete), extracts it using the bundled **Unpack** app
   (https://github.com/kooijmanknoworries/unpack). For **password-protected**

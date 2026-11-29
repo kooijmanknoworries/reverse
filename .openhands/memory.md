@@ -1,22 +1,17 @@
 # NewzCrawl (reverse repo) — project memory
 
 ## Status
-- v0.3.1 (2026-11-29): **Bundled ParPar upgraded to v1.2.0.** `tools/par2/par2.exe`
-  is now the ParPar v1.2.0 CLI (replaces v1.1.1, which "didn't work" in some
-  cases). The v1.2.0 CLI is NOT one of the ParPar GitHub *release* assets
-  (those are the ~71 MB WPF app); it is built from the `Par2.Cli` console
-  project at tag v1.2.0:
-  `dotnet publish Par2.Cli\Par2.Cli.csproj -c Release -r win-x64 --self-contained true
-   -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true
-   -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o out` → ~35 MB `par2.exe`.
-  New v1.2.0 features NewzCrawl now benefits from: salvage of damaged `.par2`
-  volumes, matching renamed download parts (`x.7z.001.1`), clearer "waiting"
-  message, `.par2` deletion + per-file repair logged, monitor skips unchanged
-  sets. The CLI contract NewzCrawl drives (create/verify/repair/monitor +
-  `set <id>: ...` log lines) is UNCHANGED, so no repair.py changes were needed.
-  Verified on the VM: create→verify→corrupt→repair, and `monitor -t2 <dir>`
-  repairing a corrupt set then removing its 9 `.par2` files. 159 tests pass.
-  Published as GitHub release v0.3.1.
+- v0.3.2 (2026-11-29): **Bundled ParPar upgraded to v1.3.0.** `tools/par2/par2.exe`
+  is the ParPar v1.3.0 CLI (replaces v1.2.0). New: repair of files with bytes
+  deleted/inserted mid-file (shifted blocks found by a sliding rolling-CRC-32
+  window + MD5 confirm, rebuilt file verified against stored full-file MD5,
+  damaged original kept as `.1`). CLI contract NewzCrawl drives is UNCHANGED,
+  so no repair.py changes. Verified on the VM: 1 MB set, 60 KB mid-file
+  deletion → one-shot `r` repaired it (MD5 match, `.1` kept); `monitor -t2`
+  repaired a corrupted set and removed its 5 `.par2` files. 159 tests pass.
+- v0.3.1 (2026-11-29): **Bundled ParPar v1.2.0** (superseded). Salvage of
+  damaged `.par2` volumes, matching renamed download parts (`x.7z.001.1`),
+  monitor skips unchanged sets.
 - v0.3.0 (2026-11-29): **ParPar v1.1.1 integration** (superseded by v0.3.1).
   Repair engine switched from par2cmdline to ParPar's CLI. Key mechanics
   still in force: auto-repair runs ParPar's long-lived `monitor` engine
@@ -44,10 +39,21 @@
   SSL 563 works, 119 is plaintext (no STARTTLS advertised).
 
 ## Open
-- None. v0.3.1 (ParPar v1.2.0) verified end-to-end on the VM and published at
-  https://github.com/kooijmanknoworries/reverse/releases/tag/v0.3.1
+- None. v0.3.2 (ParPar v1.3.0) verified end-to-end on the VM and published at
+  https://github.com/kooijmanknoworries/reverse/releases/tag/v0.3.2
 
 ## Notes
+- The ParPar CLI is NOT one of the ParPar GitHub *release* assets (those are
+  the ~71 MB WPF app). It is built on the VM from the `Par2.Cli` console
+  project at the tag:
+  `dotnet publish Par2.Cli\Par2.Cli.csproj -c Release -r win-x64 --self-contained true
+   -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true
+   -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o out` → ~35 MB `par2.exe`.
+  CLI gotchas: `create` needs `<baseName>` (no `.par2` needed) + explicit
+  source files (`create -s8192 base file1 ...`); `-r<N>` is a *percentage*,
+  `-c<N>` block count, `-s<N>` block size, `-b` unsupported; `verify`/`repair`
+  take a `.par2` file path (main wins). Recovery volumes: `<base>.vol000+001.par2`
+  (matches `_VOL_RE` in repair.py).
 - Run: python -m newzcrawl.app (or --browser/--headless).
 - Test: python -m pytest tests/ -q (159 passing). On the Windows VM the
   pre-existing POSIX-only test_extract.py fakes (#!/bin/sh scripts) fail —

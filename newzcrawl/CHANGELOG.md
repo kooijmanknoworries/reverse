@@ -2,6 +2,32 @@
 
 All notable changes to NewzCrawl are documented here.
 
+## v0.3.2 - 2026-11-29
+
+### Updated
+* **Bundled ParPar upgraded to v1.3.0.** `tools/par2/par2.exe` is now the
+  ParPar v1.3.0 CLI, replacing v1.2.0. New in ParPar v1.3.0 that NewzCrawl
+  now benefits from:
+  * **Repair of files with a missing chunk in the middle.** When bytes are
+    deleted (or inserted) inside a source file, every block after the gap
+    sits at a shifted offset. v1.2.0 reported such a set as damaged-but-not
+    repairable; v1.3.0 slides a block-sized window over the file (rolling
+    CRC-32, confirmed with MD5), recovers the shifted blocks, reconstructs
+    only the truly missing ones, and reassembles the file with every block
+    at its canonical offset.
+  * **Safe reassembly.** A rebuilt file is written to a temp file and
+    verified against the set's stored full-file MD5 before it replaces the
+    original; the damaged original is kept as `<name>.1`, and if
+    verification ever fails the original is left untouched.
+
+The CLI contract NewzCrawl drives (`create` / `verify` / `repair` /
+`monitor`, and the `set <id>: ...` log lines) is unchanged, so no changes
+to NewzCrawl's repair logic were needed. The v1.3.0 binary was verified on
+Windows: a 1 MB set with a 60 KB mid-file deletion was repaired by the
+one-shot `r` call (MD5 matched the original, damaged original kept as
+`.1`), and the `monitor` engine repaired a corrupted set and removed its
+`.par2` files.
+
 ## v0.3.1 - 2026-11-29
 
 ### Updated
