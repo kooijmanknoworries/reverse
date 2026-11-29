@@ -17,37 +17,19 @@
   Verified on the VM: create→verify→corrupt→repair, and `monitor -t2 <dir>`
   repairing a corrupt set then removing its 9 `.par2` files. 159 tests pass.
   Published as GitHub release v0.3.1.
-- v0.3.0 (2026-11-29): **ParPar v1.1.1 integration.** Repair engine switched
-  from par2cmdline to ParPar (kooijmanknoworries/parpar) v1.1.1 CLI
-  (create/verify/repair/monitor). Auto-repair now uses ParPar's long-lived
-  `monitor` engine: `par2.exe monitor -t<seconds> <downloads>` (interval is
-  ONE token, not `-t <seconds>`), parsing set-level log lines into
-  verified/repaired/waiting/error. One-shot scan (RepairWatcher.scan_once,
-  also used by the manual /api/repair/scan) groups main+volume .par2 files
-  by set -> one result per set. Settings migrate `par2cmdline_path` ->
-  `par2_path`. tools/par2/par2.exe is now the real 35 MB ParPar CLI
-  (sha256 149b2418...). Web repair tab shows `waiting` + code. 159 tests
-  pass locally; all pass on the Windows VM except the pre-existing
-  POSIX-only test_extract.py fakes (shell scripts). Built + verified on the
-  VM: portable app boots (v0.3.0, par2_available=True) and spawns the
-  monitor as a live child; installer installs/runs/uninstalls cleanly.
-  Published as GitHub release v0.3.0 (Setup exe 92.7 MB + portable zip
-  113.3 MB).
-- v0.2.2 (2026-11-28): SSL fix + two install bugs found while installing it
-  on the Windows VM and building 0.2.2 there:
-  1. SSL error fix (from 0.2.1): defaults now port 563 + use_ssl=True;
-     SSL/port mismatch shows "did not answer with TLS… SSL usually uses 563"
-     instead of raw [SSL: WRONG_VERSION_NUMBER].
-  2. settings.json loader now tolerates a UTF-8 BOM (PowerShell 5.1 / old
-     Notepad writes one; plain utf-8 made the loader reject the whole file
-     and silently reset ALL settings to defaults).
-  3. par2cmdline_path resolved against app_root() (Core._resolve_tool), not
-     CWD — in the frozen/installed build par2_available was False (auto-repair
-     silently never ran). Unpack already resolved correctly; sevenzip_path is
-     unused (7z.exe is found next to unpack.exe).
-  Installed on VM: C:\Users\dev\AppData\Local\Programs\NewzCrawl (0.2.2),
-  user settings fixed (port 563, no BOM). E2E verified on the installed
-  exe: connect ok, connected=True, par2=True, unpack=True. 154 tests pass.
+- v0.3.0 (2026-11-29): **ParPar v1.1.1 integration** (superseded by v0.3.1).
+  Repair engine switched from par2cmdline to ParPar's CLI. Key mechanics
+  still in force: auto-repair runs ParPar's long-lived `monitor` engine
+  (`par2.exe monitor -t<seconds> <downloads>` — interval is ONE token, not
+  `-t <seconds>`) and parses set-level log lines into
+  verified/repaired/waiting/error; the one-shot scan (RepairWatcher.scan_once,
+  also /api/repair/scan) groups main+volume .par2 files by set -> one result
+  per set; settings migrate `par2cmdline_path` -> `par2_path`. The monitor
+  deletes a set's .par2 files after a successful repair; the one-shot scan
+  does not (that's by design).
+- v0.2.2: SSL fix (defaults port 563 + use_ssl, friendly TLS error),
+  UTF-8-BOM-tolerant settings loader, and par2cmdline_path resolved against
+  app_root() not CWD (auto-repair had silently never run in the frozen build).
 - v0.2.0: classic NewsLeecher-style tabbed web UI.
 - App: pure-stdlib Python Usenet client + bundled tools (par2, 7z, Unpack),
   desktop window via pywebview, web UI on 127.0.0.1:8765.
