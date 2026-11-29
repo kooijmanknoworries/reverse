@@ -1,6 +1,22 @@
 # NewzCrawl (reverse repo) — project memory
 
 ## Status
+- v0.3.0 (2026-11-29): **ParPar v1.1.1 integration.** Repair engine switched
+  from par2cmdline to ParPar (kooijmanknoworries/parpar) v1.1.1 CLI
+  (create/verify/repair/monitor). Auto-repair now uses ParPar's long-lived
+  `monitor` engine: `par2.exe monitor -t<seconds> <downloads>` (interval is
+  ONE token, not `-t <seconds>`), parsing set-level log lines into
+  verified/repaired/waiting/error. One-shot scan (RepairWatcher.scan_once,
+  also used by the manual /api/repair/scan) groups main+volume .par2 files
+  by set -> one result per set. Settings migrate `par2cmdline_path` ->
+  `par2_path`. tools/par2/par2.exe is now the real 35 MB ParPar CLI
+  (sha256 149b2418...). Web repair tab shows `waiting` + code. 159 tests
+  pass locally; all pass on the Windows VM except the pre-existing
+  POSIX-only test_extract.py fakes (shell scripts). Built + verified on the
+  VM: portable app boots (v0.3.0, par2_available=True) and spawns the
+  monitor as a live child; installer installs/runs/uninstalls cleanly.
+  Published as GitHub release v0.3.0 (Setup exe 92.7 MB + portable zip
+  113.3 MB).
 - v0.2.2 (2026-11-28): SSL fix + two install bugs found while installing it
   on the Windows VM and building 0.2.2 there:
   1. SSL error fix (from 0.2.1): defaults now port 563 + use_ssl=True;
@@ -30,18 +46,22 @@
   SSL 563 works, 119 is plaintext (no STARTTLS advertised).
 
 ## Open
-- None. v0.2.2 installed on the VM and verified end-to-end; published as
-  GitHub release v0.2.2 (Setup exe + portable zip, sha256-verified) at
-  https://github.com/kooijmanknoworries/reverse/releases/tag/v0.2.2
+- None. v0.3.0 verified end-to-end on the VM and published at
+  https://github.com/kooijmanknoworries/reverse/releases/tag/v0.3.0
 
 ## Notes
 - Run: python -m newzcrawl.app (or --browser/--headless).
-- Test: python -m pytest newzcrawl/tests/ -q (154 passing).
-- Build on Windows VM (source at C:\work\nc-021):
-  `pyinstaller NewzCrawl.spec --noconfirm --clean` then
-  `& '<LOCALAPPDATA>\Programs\Inno Setup 6\ISCC.exe' NewzCrawl.iss`
-  (ISCC is per-user, not on PATH; python 3.12 + PyInstaller preinstalled).
-  Install over existing: `Start-Process dist\NewzCrawl-Setup-<ver>.exe -ArgumentList /SILENT -Wait`.
+- Test: python -m pytest tests/ -q (159 passing). On the Windows VM the
+  pre-existing POSIX-only test_extract.py fakes (#!/bin/sh scripts) fail —
+  not a regression; deselect them.
+- Build on Windows VM (source tar'd to C:\work\newzcrawl):
+  `& 'C:\Program Files\Python312\python.exe' -m PyInstaller NewzCrawl.spec --noconfirm --clean`
+  then `iscc NewzCrawl.iss` (ISCC 6 is on PATH at
+  <LOCALAPPDATA>\Programs\Inno Setup 6; python 3.12 + PyInstaller preinstalled).
+  NOTE: `build_windows.bat`'s `where python` guard fails in hidden cmd
+  sessions — run PyInstaller/ISCC directly with the full python path.
+  Portable zip: dist\NewzCrawl = NewzCrawl.exe + NewzCrawl.bat + tools\*,
+  then Compress-Archive. Install: `Start-Process dist\NewzCrawl-Setup-<ver>.exe -ArgumentList /SILENT -Wait`.
 - VM installed app: C:\Users\dev\AppData\Local\Programs\NewzCrawl;
   user data + settings.json: %APPDATA%\NewzCrawl.
 - Publishing a release: build on VM (see above) + portable zip
