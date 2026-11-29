@@ -71,7 +71,7 @@ echo  Contents (all bundled, nothing to collect):
 echo    NewzCrawl.exe          (the app)
 echo    NewzCrawl.bat          (launcher)
 echo    tools\7z\7z.exe        (7-Zip)
-echo    tools\par2\par2.exe    (par2cmdline)
+echo    tools\par2\par2.exe    (ParPar - PAR 2.0 tool, self-contained)
 echo    tools\unpack\          (Unpack - password archive extractor)
 echo.
 echo  To run: copy the "%OUT%" folder anywhere, then double-click

@@ -1046,12 +1046,13 @@ function renderRepair(actions){
   }
   const n = a => actions.filter(x=>x.action===a).length;
   $("#repSummary").textContent =
-    `${n("verified")} verified · ${n("repaired")} repaired · ${n("error")} error(s)`;
+    `${n("verified")} verified · ${n("repaired")} repaired · ${n("waiting")} waiting · ${n("error")} error(s)`;
   box.innerHTML = `<table class="grid"><thead><tr>
-      <th style="width:110px">Action</th><th>PAR2 set</th>
+      <th style="width:110px">Action</th><th>Set</th>
       <th class="num" style="width:70px">Code</th><th>Note</th>
     </tr></thead><tbody>${actions.slice().reverse().map(a=>{
-      const cls = a.action==="verified" ? "ok" : (a.action==="error" ? "err" : "warn");
+      const cls = a.action==="verified"||a.action==="repaired" ? "ok"
+        : (a.action==="error" ? "err" : "warn");
       return `<tr><td><span class="tag ${cls}">${esc(a.action)}</span></td>
         <td class="mono">${esc(a.par2)}</td><td class="num">${a.code??""}</td>
         <td class="muted" title="${esc(a.note||"")}">${esc(a.note||"")}</td></tr>`;

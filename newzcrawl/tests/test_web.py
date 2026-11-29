@@ -278,7 +278,7 @@ def test_api_repair_missing_binary(app):
     base, _, _ = app
     r = _post(base, "/api/repair/scan", "{}")
     assert r["ok"] is False
-    assert "par2cmdline" in r["error"]
+    assert "parpar" in r["error"]
 
 
 def test_static_traversal_blocked(app):

@@ -7,7 +7,7 @@ extracts it — including password-protected archives — by driving the bundled
 password list and, on the first match, unpacks the archive.
 
 Design goals:
-* **No manual collection** — the Unpack folder, 7-Zip and par2cmdline are
+* **No manual collection** — the Unpack folder, 7-Zip and ParPar are
   bundled under ``tools/``; this module locates them relative to the app.
 * **Robust success detection** — we snapshot the archive's directory before
   and after the run and treat any new top-level directory as the extraction

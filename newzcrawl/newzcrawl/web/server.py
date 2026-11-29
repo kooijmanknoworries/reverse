@@ -81,15 +81,18 @@ class Core:
             return val
         return os.path.join(self.app_dir or ".", val)
 
-    def start_watcher(self) -> None:
+    def build_watcher(self):
+        """Create (once) the repair watcher over downloads/ (not started)."""
         if self.watcher is None:
             from newzcrawl.repair import RepairWatcher
             self.watcher = RepairWatcher(
                 par2=self.repair, watch_dir=self.downloads_dir,
-                output_dir=self.downloads_dir,
                 interval=int(self.config.get("download_repair_scan_interval")),
             )
-        self.watcher.start()
+        return self.watcher
+
+    def start_watcher(self) -> None:
+        self.build_watcher().start()
 
     def stop_watcher(self) -> None:
         if self.watcher is not None:
@@ -660,9 +663,11 @@ def api_search(core: Core, query, body):
 
 def api_repair_scan(core: Core, query, body):
     if not core.repair or not core.repair.available:
-        return {"ok": False, "error": "par2cmdline not found", "actions": []}
-    actions = core.watcher.scan_once() if core.watcher else \
-        _one_shot_scan(core)
+        return {"ok": False, "error": "parpar not found", "actions": []}
+    # One-shot, per-set repair over the downloads folder (the manual
+    # "Verify & Repair" button). Works whether or not the auto-repair
+    # monitor is running.
+    actions = core.build_watcher().scan_once()
     return {"ok": True, "actions": _results(actions)}
 
 
@@ -748,23 +753,6 @@ def api_extract_file(core: Core, query, body):
     res = core.extract_watcher.try_now(path)
     return {"ok": res.ok, "archive": os.path.basename(path),
             "action": res.action, "output": res.output_dir, "note": res.note}
-
-
-def _one_shot_scan(core):
-    import os
-    actions = []
-    d = core.downloads_dir
-    if not os.path.isdir(d):
-        return actions
-    for name in sorted(os.listdir(d)):
-        if name.lower().endswith(".par2"):
-            p = os.path.join(d, name)
-            v = core.repair.verify(p, core.downloads_dir)
-            if v.code in (2, 3):
-                actions.append(core.repair.repair(p, core.downloads_dir))
-            else:
-                actions.append(v)
-    return actions
 
 
 def _results(actions):

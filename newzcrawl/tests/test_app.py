@@ -32,7 +32,7 @@ def test_build_core_resolves_bundled_tools_relative_to_app_dir(tmp_path, monkeyp
     data_dir.mkdir(parents=True, exist_ok=True)
     settings.write_text(json.dumps({
         "host": "news.example.org", "port": 563, "use_ssl": True,
-        "par2cmdline_path": "tools/par2/par2.exe",
+        "par2_path": "tools/par2/par2.exe",
         "unpack_path": "tools/unpack/unpack.exe",
         "sevenzip_path": "tools/7z/7z.exe",
     }), encoding="utf-8")

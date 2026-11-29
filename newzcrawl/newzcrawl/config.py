@@ -52,8 +52,8 @@ DEFAULTS: dict[str, tuple[str, Any, str]] = {
     "ui_port": ("int", 8765, "Local web UI port (127.0.0.1 only)"),
     "ui_host": ("str", "127.0.0.1", "Bind address for the local web UI"),
     # --- external tools (bundled; override with absolute paths if needed) ---
-    "par2cmdline_path": ("str", "tools/par2/par2.exe",
-                         "Path to par2cmdline (relative to app or absolute)"),
+    "par2_path": ("str", "tools/par2/par2.exe",
+                  "Path to the ParPar PAR 2.0 tool (relative to app or absolute)"),
     "sevenzip_path": ("str", "tools/7z/7z.exe",
                       "Path to the 7-Zip binary (relative to app or absolute)"),
     "unpack_path": ("str", "tools/unpack/unpack.exe",
@@ -96,6 +96,11 @@ class Config:
                 # corrupt or unreadable file: start from defaults
                 pass
         self.data = merged
+        # Migrate the old par2cmdline tool setting to the ParPar setting so an
+        # existing install keeps whatever path the user had configured.
+        old = self.data.pop("par2cmdline_path", None)
+        if old and self.data.get("par2_path") == DEFAULTS["par2_path"][1]:
+            self.data["par2_path"] = _coerce(old, "str")
 
     # -- accessors -----------------------------------------------------
     def get(self, key: str, default: Any = None) -> Any:
@@ -165,7 +170,8 @@ def _coerce(value: Any, typ: str) -> Any:
 #     %APPDATA%\NewzCrawl, which is always writable and survives upgrades.
 #
 # Both flavours keep the bundled tools (tools/7z, tools/par2, tools/unpack)
-# next to the program; only the *writable* data moves.
+# next to the program; only the *writable* data moves. (The tools/par2 binary
+# is the ParPar PAR 2.0 tool.)
 
 
 def _frozen() -> bool:

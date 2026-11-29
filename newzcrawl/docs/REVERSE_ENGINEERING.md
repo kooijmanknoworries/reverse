@@ -139,7 +139,7 @@ and documentation remain meaningful.
   exposes the per-part metadata (`parse_part_info`) the queue uses for
   offset reassembly, plus `encode_multipart` for generating posts.
 - NZB XML: `<nzb><file><binaries>/<headers>` with base64 yEnc parts.
-- PAR2: set-based redundancy (verify/repair), standard par2cmdline
+- PAR2: set-based redundancy (verify/repair), QuickPar/par2cmdline
   compatible layout (`.par2` + `.par2` files per set).
 - HTTP(S) for server news pages / service integrations (OpenSSL 1.1).
 
@@ -151,7 +151,7 @@ and documentation remain meaningful.
 | Download queue | `newzcrawl/queue.py` (thread pool, retries, throttle) |
 | NZB import/export | `newzcrawl/nzb.py` |
 | yEnc | `newzcrawl/yenc.py` |
-| PAR2 repair | `tools/par2` (par2cmdline Windows build) |
+| PAR2 repair | `tools/par2` (ParPar — self-contained PAR 2.0 tool, `monitor` engine for auto-repair) |
 | Unpack | `tools/7z` (7-Zip Windows build) + RAR support |
 | Group browsing | web UI + `newzcrawl/groups.py` |
 | Posting | `newzcrawl/nntp_client.py` (POST) |

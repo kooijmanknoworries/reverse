@@ -9,10 +9,17 @@ collect by hand. They live here in the source tree and under the app's
 7-Zip command line (7-Zip 26.05, x64; https://www.7-zip.org/a/).
 
 ## `tools/par2/par2.exe`
-par2cmdline (0.4, x86 — runs on Windows 11 x64 via WoW64;
-https://sourceforge.net/projects/parchive/).
-Used to verify and repair incomplete downloads (the auto-repair watcher
-drives `par2 v` / `par2 r` on each `.par2` set in `downloads/`).
+**ParPar** (https://github.com/kooijmanknoworries/parpar) — a self-contained,
+zero-install, Windows 10/11 x64 PAR 2.0 recovery-volume tool (built from the
+`Par2.Cli` console project, so nothing needs to be installed on the target).
+It speaks the same `create` / `verify` / `repair` verbs as par2cmdline and adds
+a `monitor` engine. NewzCrawl uses both:
+
+* the **auto-repair watcher** runs `par2 monitor -t<N> <downloads>` as a
+  long-lived process. The monitor repairs a set as soon as enough recovery
+  data is present, *never blocks on one incomplete set*, and removes a set's
+  `.par2` files once it is verified or repaired.
+* the **manual "Verify & Repair"** button runs a one-shot `par2 r` per set.
 
 ## `tools/unpack/`
 The **Unpack** app (self-contained .NET 8, Windows 10/11 x64;
@@ -31,6 +38,6 @@ watches `downloads/` and calls this automatically for ready archives (see
 list).
 
 All tool paths are configurable in the app (Settings → `sevenzip_path`,
-`par2cmdline_path`, `unpack_path`), either relative to the app folder (as
+`par2_path`, `unpack_path`), either relative to the app folder (as
 above) or as absolute paths. If a tool is missing, the affected feature
 degrades gracefully and reports "tool not found" instead of crashing.

@@ -19,9 +19,11 @@ Python to install. Available as a **portable folder** or a per-user
 - **NZB** — import (parse) and export (create) `.nzb` files.
 - **Local header search** — case-insensitive subject search over recent
   headers on the connected server, with `from:` and `groups:` filters.
-- **PAR2 repair** — verify/repair incomplete binaries via
-  `par2cmdline`, plus an **auto-repair watcher** that periodically scans
-  `downloads/` and repairs any incomplete PAR2 sets.
+- **PAR2 repair** — verify/repair incomplete binaries via the bundled
+  [ParPar](https://github.com/kooijmanknoworries/parpar) PAR 2.0 tool, plus an
+  **auto-repair watcher** that runs ParPar's `monitor` engine over
+  `downloads/` and repairs any incomplete PAR2 sets (removing a set's
+  `.par2` files once it is verified or repaired).
 - **Auto extraction** — watches `downloads/` and, when an archive is ready
   (complete), extracts it using the bundled **Unpack** app
   (https://github.com/kooijmanknoworries/unpack). For **password-protected**
@@ -88,7 +90,7 @@ NewzCrawl\
   passwords.txt          (add encrypted-archive passwords here)
   tools\
     7z\7z.exe            (7-Zip CLI)
-    par2\par2.exe        (par2cmdline)
+    par2\par2.exe        (ParPar - PAR 2.0 tool, self-contained)
     unpack\              (Unpack - password archive extractor)
 ```
 
@@ -155,7 +157,7 @@ NewzCrawl.iss      Inno Setup script (installer + .nzb association)
 NewzCrawl.bat      Windows launcher
 build_windows.bat  one-shot build + self-contained folder assembly
 assets/icon.ico    app icon (embedded in the exe + installer)
-tools/             bundled 7z + par2cmdline + Unpack (see tools/README.md)
+tools/             bundled 7z + ParPar + Unpack (see tools/README.md)
 tools/gen_icon.py  regenerates assets/icon.ico (pure stdlib)
 tests/             pytest suite (mock server + end-to-end)
 docs/REVERSE_ENGINEERING.md   original NewsLeecher analysis + mapping

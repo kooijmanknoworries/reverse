@@ -3,7 +3,7 @@
 ;
 ;  Builds NewzCrawl-Setup.exe from the PyInstaller output:
 ;      dist\NewzCrawl.exe   (the frozen app)
-;      tools\               (7z + par2cmdline + Unpack)
+;      tools\               (7z + ParPar + Unpack)
 ;      assets\icon.ico      (app icon)
 ;
 ;  Build (on the CI Windows runner, after pyinstaller has run):
@@ -15,7 +15,7 @@
 ; ---------------------------------------------------------------------------
 
 #define MyAppName "NewzCrawl"
-#define MyAppVersion "0.2.2"
+#define MyAppVersion "0.3.0"
 #define MyAppPublisher "NewzCrawl"
 #define MyAppExeName "NewzCrawl.exe"
 
@@ -55,7 +55,7 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 [Files]
 ; the frozen application (PyInstaller onefile)
 Source: "dist\NewzCrawl.exe"; DestDir: "{app}"; Flags: ignoreversion
-; bundled helper tools (7z, par2cmdline, Unpack) — keep the tree intact
+; bundled helper tools (7z, ParPar, Unpack) — keep the tree intact
 Source: "tools\*"; DestDir: "{app}\tools"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
