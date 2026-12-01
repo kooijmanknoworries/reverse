@@ -29,7 +29,7 @@ a `monitor` engine. NewzCrawl uses both:
 
 ## `tools/unpack/`
 The **Unpack** app (self-contained .NET 8, Windows 10/11 x64;
-https://github.com/kooijmanknoworries/unpack) **v1.4.0** — a portable
+https://github.com/kooijmanknoworries/unpack) **v1.4.1** — a portable
 archive password extractor. NewzCrawl drives its CLI:
 
 ```
@@ -43,7 +43,28 @@ watches `downloads/` and calls this automatically for ready archives (see
 `passwords.txt` next to the app (or point `password_list_path` at your own
 list).
 
-**v1.4.0** adds (in the Unpack GUI / watch mode — not used by NewzCrawl's
+**v1.4.1** fixes native 7-Zip multi-volume split archives end-to-end
+(manual, watch and CLI). NewzCrawl drives the one-shot CLI and its own
+watcher only hands it *complete* sets (grouping a native 7z multi-volume
+set `movie.7z.001/…`, no `movie.7z`, and passing the **lowest part**), so
+this is the part that affects auto-extraction:
+* **a set with only numbered parts and no main archive file**
+  (`example.7z.001`, `example.7z.002`, …, no `example.7z`) now extracts —
+  7-Zip is pointed at the first numbered part of the set; pointing Unpack
+  at *any* part (a middle volume included) resolves to the correct entry
+  volume; the same applies to native zip (`.z01…`) and rar (`.r00…`)
+  splits.
+
+The other two v1.4.1 fixes apply to Unpack's GUI/watch folder (which
+NewzCrawl does not run) and ship with the bundle:
+* **incomplete multi-volume sets are "waiting for the missing volumes",
+  not "no matching password"** — in watch mode a set whose volumes are
+  still arriving is kept pending and retried;
+* **watch mode no longer re-probes already-processed multi-volume sets**
+  (every volume of a handled set is recognised, so periodic sweeps no
+  longer re-queue `.002…` and flood `unpack.log` with "already present").
+
+**v1.4.0** added (in the Unpack GUI / watch mode — not used by NewzCrawl's
 one-shot CLI driver, which always keeps the archive):
 * **automatic detection and joining of generic split archive parts** —
   files cut by an external splitter (`archive.zip.part001/.part002/…`,

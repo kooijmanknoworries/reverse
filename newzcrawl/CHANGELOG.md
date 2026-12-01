@@ -2,6 +2,39 @@
 
 All notable changes to NewzCrawl are documented here.
 
+## v0.3.5 - 2026-12-01
+
+### Updated
+* **Bundled Unpack upgraded to v1.4.1.** `tools/unpack/` is now the Unpack
+  v1.4.1 bundle (self-contained .NET 8, runtime 8.0.34), replacing the
+  v1.4.0 build. New in Unpack v1.4.1 that NewzCrawl now ships:
+  * **Native 7-Zip multi-volume split archives are handled end-to-end**
+    (manual, watch and CLI), including the usual layout of a real 7z split
+    where **only the numbered parts exist and there is no main archive
+    file** (`example.7z.001`, `example.7z.002`, …, no `example.7z`) — 7-Zip
+    is pointed at the first numbered part of the set, and pointing Unpack
+    at *any* part of the set (a middle volume included) resolves to the
+    correct entry volume. The same applies to native zip (`.z01…`) and
+    native rar (`.r00…`) splits.
+  * **Incomplete multi-volume sets are treated as "waiting for the missing
+    volumes", not "no matching password"** — a set whose volumes are still
+    arriving is kept pending and retried automatically until the set is
+    complete.
+  * **Watch mode no longer re-probes already-processed multi-volume sets**
+    (every volume of a handled set is recognised, so periodic sweeps no
+    longer re-queue `.002…` and flood `unpack.log` with "already present").
+
+  NewzCrawl drives Unpack with the one-shot 2-argument CLI
+  (`unpack.exe <archive> <password-list.txt>`, exit codes 0/1/2/3/130) and
+  its own watcher only hands it *complete* sets (grouping a native 7z
+  multi-volume set `movie.7z.001/…` and passing the lowest part), so the
+  end-to-end multi-volume fix above is what makes those sets extract
+  through NewzCrawl — no changes to `extract.py` were needed. The other
+  two fixes (incomplete-set retry and the no-re-probe change) apply to
+  Unpack's GUI/watch folder, which NewzCrawl does not run; they ship with
+  the bundle. Generic split-part joining (v1.4.0, `--join`, GUI/watch
+  only) is unchanged.
+
 ## v0.3.4 - 2026-11-29
 
 ### Updated

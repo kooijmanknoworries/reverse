@@ -1,6 +1,25 @@
 # NewzCrawl (reverse repo) — project memory
 
 ## Status
+- v0.3.5 (2026-12-01): **Bundled Unpack upgraded to v1.4.1.** `tools/unpack/`
+  is now the Unpack v1.4.1 bundle (self-contained .NET 8, runtime 8.0.34; 469
+  files). New in Unpack: **native 7-Zip multi-volume splits handled end-to-end**
+  (manual+watch+CLI) incl. the parts-only layout with NO main file
+  (`movie.7z.001/…` — 7z is pointed at the first numbered part; any/middle part
+  resolves to the entry volume); incomplete sets = "waiting for missing volumes"
+  (watch retries, never "no matching password"); watch no longer re-probes a
+  handled set's `.002…` volumes. NOTE: NewzCrawl drives the one-shot CLI and its
+  own watcher hands it only COMPLETE sets (lowest part), so the parts-only +
+  entry-volume fix is the NewzCrawl-relevant part; the incomplete-retry and
+  no-re-probe fixes are Unpack GUI/watch-only (shipped, not driven by NC).
+  **2-arg CLI contract UNCHANGED, extract.py untouched.** VM-tested v1.4.1:
+  encrypted 7z correct-pw (exit 0, content verified), wrong-pw (exit 1), native
+  7z multi-volume parts-only via lowest part AND a middle part (exit 0, MD5 of
+  extracted file == source — all volumes read). NOTE v1.4.1 release zip has NO
+  top-level `Unpack/` folder (files at zip root) — v1.4.0 had one; `rm -rf
+  tools/unpack && cp -a <root> tools/unpack` + re-apply 100755 from
+  `git ls-files -s` (462 exec files; 7 stay 100644: 7z.dll, RUN-ME.txt,
+  start-unpack.bat, unpack.deps.json/.dll/.pdb/.runtimeconfig.json). 159 tests pass.
 - v0.3.4 (2026-11-29): **Bundled Unpack upgraded to v1.4.0.** `tools/unpack/`
   is now the official Unpack v1.4.0 release bundle (self-contained .NET 8,
   runtime 8.0.34; 469 files, 13 locale dirs; ships `unpack.pdb` — kept for
@@ -48,8 +67,9 @@
   SSL 563 works, 119 is plaintext (no STARTTLS advertised).
 
 ## Open
-- None. v0.3.4 (Unpack v1.4.0) verified end-to-end on the VM and published at
-  https://github.com/kooijmanknoworries/reverse/releases/tag/v0.3.4
+- None. v0.3.5 (Unpack v1.4.1) verified on the VM (CLI: encrypted 7z exit 0/1,
+  native 7z multi-volume parts-only via lowest + middle part, MD5-verified) and
+  published at https://github.com/kooijmanknoworries/reverse/releases/tag/v0.3.5
 
 ## Notes
 - The ParPar CLI is NOT one of the ParPar GitHub *release* assets (those are
@@ -90,17 +110,20 @@
    -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o out` →
   `out\par2.exe` (~35 MB). scp it to `newzcrawl/tools/par2/par2.exe`.
 - **To update the bundled `tools/unpack/` to a new Unpack version:** the
-  GitHub release asset `Unpack-v<ver>-win-x64.zip` is exactly the portable
-  folder (unzips to `Unpack\`, self-contained .NET 8, CLI mode =
-  `unpack.exe <archive> <password-list.txt>`, exit 0/1/2/3/130; v1.4.0 adds an
-  opt-in third arg `--join` for generic split parts, off by default). Download
-  via the API (`releases/assets/<id>`, Accept: octet-stream), then
-  `rm -rf newzcrawl/tools/unpack && cp -a <extracted>/Unpack newzcrawl/tools/unpack`
-  (whole-folder swap; usually only `unpack.dll`/`unpack.exe`/`unpack.deps.json`
-  differ — the .NET runtime DLLs are byte-identical between builds).
-  Verify `unpack.deps.json` shows the new `unpack/<ver>` before building.
-  GOTCHA: `zipfile`/`unzip` extraction drops the +x bit the repo committed —
-  re-apply it from `git ls-files -s tools/unpack/` (mode 100755) after the
-  swap, or every .dll shows as a mode-only change. v1.4.0 also ships
-  `unpack.pdb` in the release (v1.2.0 didn't); keep it for byte-exact match.
+  GitHub release asset `Unpack-v<ver>-win-x64.zip` IS the portable folder
+  (self-contained .NET 8, CLI mode = `unpack.exe <archive> <password-list.txt>`,
+  exit 0/1/2/3/130; v1.4.0 adds an opt-in third arg `--join` for generic split
+  parts, off by default). Download via the API (`releases/assets/<id>`,
+  Accept: octet-stream), extract into a CLEAN temp dir, then
+  `rm -rf newzcrawl/tools/unpack && cp -a <extracted-root> newzcrawl/tools/unpack`
+  (whole-folder swap; usually only `unpack.dll`/`unpack.exe`/`unpack.deps.json`/
+  `unpack.pdb` differ — the .NET runtime DLLs are byte-identical between
+  builds). Verify `unpack.dll`/`.deps.json` carries the new version before
+  building. GOTCHAS: (a) `zipfile`/`unzip` extraction drops the +x bit the
+  repo committed — re-apply it from `git ls-files -s tools/unpack/` (mode
+  100755, 462 files) after the swap, or every .dll shows as a mode-only change;
+  (b) the zip layout changed by release — v1.4.0 unzipped to a top-level
+  `Unpack/` folder, but **v1.4.1 has NO top-level folder** (files at the zip
+  root), so check `ls` after extracting and `cp -a` the right root; (c)
+  `unpack.pdb` ships in the release — keep it for byte-exact match.
 - Original NewsLeecher binaries at repo root are analysis refs — never modify.
