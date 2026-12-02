@@ -29,10 +29,14 @@ Python to install. Available as a **portable folder** or a per-user
   renamed download parts.
 - **Auto extraction** — watches `downloads/` and, when an archive is ready
   (complete), extracts it using the bundled **Unpack** app
-  (https://github.com/kooijmanknoworries/unpack) **v1.4.1**. For
+  (https://github.com/kooijmanknoworries/unpack) **v1.4.2**. For
   **password-protected** archives it tries every password in a configurable
   **password list** and unpacks on the first match. Archived downloads are
-  extracted as soon as they finish. Unpack v1.4.1 handles native 7-Zip
+  extracted as soon as they finish. Unpack v1.4.2 fixes its own watch mode
+  falsely reporting a *complete* native 7-Zip multi-volume split as "missing
+  volumes" when the archive's headers are encrypted and the first password is
+  wrong (completeness is now decided from the files on disk); it handles
+  native 7-Zip
   multi-volume split archives end-to-end (`.7z.001/…` parts with no main
   file, `.z01…`, `.r00…`) and treats incomplete sets as "waiting for the
   missing volumes" rather than a wrong password; v1.4.0 added automatic

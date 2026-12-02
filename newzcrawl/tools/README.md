@@ -29,7 +29,7 @@ a `monitor` engine. NewzCrawl uses both:
 
 ## `tools/unpack/`
 The **Unpack** app (self-contained .NET 8, Windows 10/11 x64;
-https://github.com/kooijmanknoworries/unpack) **v1.4.1** — a portable
+https://github.com/kooijmanknoworries/unpack) **v1.4.2** — a portable
 archive password extractor. NewzCrawl drives its CLI:
 
 ```
@@ -43,7 +43,19 @@ watches `downloads/` and calls this automatically for ready archives (see
 `passwords.txt` next to the app (or point `password_list_path` at your own
 list).
 
-**v1.4.1** fixes native 7-Zip multi-volume split archives end-to-end
+**v1.4.2** fixes a watch-mode false positive: a *complete* native 7-Zip
+multi-volume split whose **headers are encrypted** (the default) used to be
+reported as "some parts are missing — will retry" whenever the first
+candidate password was wrong, because that failure output is
+byte-identical to an incomplete split. Native-set completeness is now
+decided from the files on disk (`SplitParts.IsNativeSetComplete`) instead of
+7-Zip's output, so a complete set proceeds to the normal password search
+while a genuinely incomplete set still waits and retries. Manual/CLI mode
+(the one NewzCrawl drives) was never affected and is unchanged. The fix
+applies to Unpack's own GUI/watch folder (NewzCrawl does not run it) and
+ships with the bundle.
+
+**v1.4.1** fixed native 7-Zip multi-volume split archives end-to-end
 (manual, watch and CLI). NewzCrawl drives the one-shot CLI and its own
 watcher only hands it *complete* sets (grouping a native 7z multi-volume
 set `movie.7z.001/…`, no `movie.7z`, and passing the **lowest part**), so

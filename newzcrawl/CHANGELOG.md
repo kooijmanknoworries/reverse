@@ -2,6 +2,30 @@
 
 All notable changes to NewzCrawl are documented here.
 
+## v0.3.6 - 2026-12-02
+
+### Updated
+* **Bundled Unpack upgraded to v1.4.2.** `tools/unpack/` is now the Unpack
+  v1.4.2 bundle (self-contained .NET 8), replacing the v1.4.1 build. The
+  only files that differ are the app's own (`unpack.dll`, `unpack.exe`,
+  `unpack.deps.json`, `unpack.pdb`). New in Unpack v1.4.2:
+  * **Watch mode no longer misreports a complete native 7-Zip
+    multi-volume split as "some parts are missing - will retry"** when
+    the archive's headers are encrypted (the default) and the first
+    candidate password is wrong - that failure output is
+    byte-identical to an incomplete split's. Native-set completeness is
+    now decided from the files on disk
+    (`SplitParts.IsNativeSetComplete`), not from 7-Zip's output; a
+    genuinely incomplete set still waits and retries.
+  * `IsIncompleteVolumes` is narrowed to only the ran-out-of-data message
+    (`Unexpected end of archive` - a still-copying/truncated volume).
+
+  The fix applies to Unpack's own GUI/watch folder (which NewzCrawl does
+  not run). The one-shot 2-argument CLI NewzCrawl drives was never
+  affected and is **unchanged** (`unpack.exe <archive>
+  <password-list.txt>`, exit codes 0/1/2/3/130), so `extract.py` is
+  untouched.
+
 ## v0.3.5 - 2026-12-01
 
 ### Updated

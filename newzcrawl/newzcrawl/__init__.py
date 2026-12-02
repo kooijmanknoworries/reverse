@@ -5,5 +5,5 @@ docs/REVERSE_ENGINEERING.md). Pure standard-library core so it can run
 from an embedded Python in a portable folder without any admin rights.
 """
 
-__version__ = "0.3.5"
+__version__ = "0.3.6"
 APP_NAME = "NewzCrawl"

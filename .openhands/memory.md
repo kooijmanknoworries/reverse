@@ -1,25 +1,27 @@
 # NewzCrawl (reverse repo) — project memory
 
 ## Status
-- v0.3.5 (2026-12-01): **Bundled Unpack upgraded to v1.4.1.** `tools/unpack/`
-  is now the Unpack v1.4.1 bundle (self-contained .NET 8, runtime 8.0.34; 469
-  files). New in Unpack: **native 7-Zip multi-volume splits handled end-to-end**
-  (manual+watch+CLI) incl. the parts-only layout with NO main file
-  (`movie.7z.001/…` — 7z is pointed at the first numbered part; any/middle part
-  resolves to the entry volume); incomplete sets = "waiting for missing volumes"
-  (watch retries, never "no matching password"); watch no longer re-probes a
-  handled set's `.002…` volumes. NOTE: NewzCrawl drives the one-shot CLI and its
-  own watcher hands it only COMPLETE sets (lowest part), so the parts-only +
-  entry-volume fix is the NewzCrawl-relevant part; the incomplete-retry and
-  no-re-probe fixes are Unpack GUI/watch-only (shipped, not driven by NC).
-  **2-arg CLI contract UNCHANGED, extract.py untouched.** VM-tested v1.4.1:
-  encrypted 7z correct-pw (exit 0, content verified), wrong-pw (exit 1), native
-  7z multi-volume parts-only via lowest part AND a middle part (exit 0, MD5 of
-  extracted file == source — all volumes read). NOTE v1.4.1 release zip has NO
-  top-level `Unpack/` folder (files at zip root) — v1.4.0 had one; `rm -rf
-  tools/unpack && cp -a <root> tools/unpack` + re-apply 100755 from
-  `git ls-files -s` (462 exec files; 7 stay 100644: 7z.dll, RUN-ME.txt,
-  start-unpack.bat, unpack.deps.json/.dll/.pdb/.runtimeconfig.json). 159 tests pass.
+- v0.3.6 (2026-12-02): **Bundled Unpack upgraded to v1.4.2.** `tools/unpack/`
+  is now the Unpack v1.4.2 bundle (self-contained .NET 8; 469 files). New in
+  Unpack v1.4.2 (GUI/watch-only — NOT driven by NewzCrawl): a COMPLETE native
+  7z split with encrypted headers (`-mhe=on`) + wrong 1st password no longer
+  misreports "some parts are missing — will retry"; completeness decided from
+  files on disk (`SplitParts.IsNativeSetComplete`), `IsIncompleteVolumes`
+  narrowed to "Unexpected end of archive". **2-arg CLI contract UNCHANGED
+  (exit 0/1/2/3/130), extract.py untouched.** Content diff after swap: only
+  unpack.dll/.exe/.deps.json/.pdb. VM-tested v1.4.2 CLI: complete native 7z
+  parts-only split (3 vols, `-mhe=on`, wrong pw 1st) → exit 0, extracted MD5 ==
+  source; wrong-pw list → exit 1; encrypted 7z (pw 2nd) → exit 0, MD5 match.
+  NOTE v1.4.2 zip HAS a top-level `Unpack/` folder (like v1.4.0; v1.4.1 had
+  none) — always `ls` after extracting. 159 tests pass.
+- v0.3.5 (2026-12-01): **Bundled Unpack upgraded to v1.4.1.** Native 7-Zip
+  multi-volume splits handled end-to-end (manual+watch+CLI) incl. parts-only
+  layout with NO main file (`movie.7z.001/…`; any/middle part resolves to the
+  entry volume); incomplete sets = "waiting for missing volumes". NewzCrawl
+  drives the one-shot CLI, its watcher hands it only COMPLETE sets (lowest
+  part). VM-tested: encrypted 7z correct-pw (exit 0), wrong-pw (exit 1),
+  native 7z multi-volume parts-only via lowest + middle part (exit 0, MD5
+  match). NOTE v1.4.1 release zip had NO top-level folder. 159 tests pass.
 - v0.3.4 (2026-11-29): **Bundled Unpack upgraded to v1.4.0.** `tools/unpack/`
   is now the official Unpack v1.4.0 release bundle (self-contained .NET 8,
   runtime 8.0.34; 469 files, 13 locale dirs; ships `unpack.pdb` — kept for
@@ -67,9 +69,10 @@
   SSL 563 works, 119 is plaintext (no STARTTLS advertised).
 
 ## Open
-- None. v0.3.5 (Unpack v1.4.1) verified on the VM (CLI: encrypted 7z exit 0/1,
-  native 7z multi-volume parts-only via lowest + middle part, MD5-verified) and
-  published at https://github.com/kooijmanknoworries/reverse/releases/tag/v0.3.5
+- None. v0.3.6 (Unpack v1.4.2) verified on the VM (CLI: complete native 7z
+  parts-only split with encrypted headers + wrong 1st pw exit 0 with MD5 match,
+  wrong-pw list exit 1, encrypted 7z correct pw exit 0) and published at
+  https://github.com/kooijmanknoworries/reverse/releases/tag/v0.3.6
 
 ## Notes
 - The ParPar CLI is NOT one of the ParPar GitHub *release* assets (those are
@@ -122,8 +125,11 @@
   building. GOTCHAS: (a) `zipfile`/`unzip` extraction drops the +x bit the
   repo committed — re-apply it from `git ls-files -s tools/unpack/` (mode
   100755, 462 files) after the swap, or every .dll shows as a mode-only change;
-  (b) the zip layout changed by release — v1.4.0 unzipped to a top-level
-  `Unpack/` folder, but **v1.4.1 has NO top-level folder** (files at the zip
-  root), so check `ls` after extracting and `cp -a` the right root; (c)
-  `unpack.pdb` ships in the release — keep it for byte-exact match.
+  (b) the zip layout changes by release — v1.4.0 and **v1.4.2** unzip to a
+  top-level `Unpack/` folder, but **v1.4.1 has NO top-level folder** (files at
+  the zip root), so check `ls` after extracting and `cp -a` the right root;
+  (c) `unpack.pdb` ships in the release — keep it for byte-exact match;
+  (d) the `git ls-files -s` line is `<mode> <hash> <stage>\t<path>` — the mode
+  is `meta.split()[0]` of the FIRST tab-field, not the whole field (a naive
+  `line.split('\t')[0] == '100755'` test silently matches nothing).
 - Original NewsLeecher binaries at repo root are analysis refs — never modify.
