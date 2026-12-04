@@ -1098,8 +1098,10 @@ function renderExtract(actions){
       <th style="width:90px">Result</th><th>Archive</th>
       <th style="width:200px">Output</th><th>Note</th>
     </tr></thead><tbody>${actions.slice().reverse().map(a=>{
-      const cls = a.ok ? "ok" : "err";
-      return `<tr><td><span class="tag ${cls}">${a.ok?"extracted":"failed"}</span></td>
+      const waiting = a.action==="waiting";
+      const cls = a.ok ? "ok" : (waiting ? "warn" : "err");
+      const label = a.ok ? "extracted" : (waiting ? "waiting" : "failed");
+      return `<tr><td><span class="tag ${cls}">${label}</span></td>
         <td class="mono">${esc(a.archive)}</td>
         <td class="mono muted">${esc(a.output||"")}</td>
         <td class="muted" title="${esc(a.note||"")}">${esc(a.note||"")}</td></tr>`;
@@ -1115,7 +1117,9 @@ function renderArchives(files){
     b.disabled = true;
     try{
       const r = await post("/api/extract/file", {file: b.dataset.extract});
-      toast(r.ok ? `Extracted ${r.archive}` : `Extract failed: ${r.note||"unknown"}`, !r.ok);
+      toast(r.ok ? `Extracted ${r.archive}`
+          : r.action==="waiting" ? `Waiting for PAR 2 repair: ${r.archive}`
+          : `Extract failed: ${r.note||"unknown"}`, !r.ok);
       log(`Extract ${r.ok?"ok":"failed"}: ${r.archive} ${r.note||""}`, r.ok?"":"err");
       extractStatus();
     }catch(e){ toast(e.message, true); }

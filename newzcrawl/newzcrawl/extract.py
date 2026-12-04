@@ -15,6 +15,12 @@ Design goals:
   depend on a specific exit code.
 * **Password list support** — a one-per-line ``.txt`` list (``#`` comments,
   blanks ignored), plus an optional single known password that is tried first.
+* **Repair before extract (NewsLeecher-style)** — when the bundled ParPar is
+  available, an archive that ships PAR 2 recovery data in its folder is
+  verified (and repaired if needed) *before* Unpack is started, so a
+  multi-part archive with damaged or still-arriving parts is only extracted
+  once its PAR 2 set is verified. Sets that still need more data are
+  reported as ``waiting`` and retried on later scans.
 * **Graceful degradation** — if the extractor binary is missing, operations
   report a clear error rather than raising, so the rest of the app keeps
   running (mirrors the repair module).
@@ -45,11 +51,15 @@ ARCHIVE_EXTS = (
 class ExtractResult:
     archive: str
     ok: bool
-    action: str              # "extracted" | "skipped" | "error"
+    action: str              # "extracted" | "waiting" | "error"
     output_dir: str = ""
     note: str = ""
     stdout: str = ""
     stderr: str = ""
+    #: True when the failure was caused by incomplete data (missing volume,
+    #: corrupt/truncated read, timeout) rather than a wrong password or a
+    #: bad setup — the watcher may re-attempt such an archive later.
+    retryable: bool = False
 
 
 class Extractor:
@@ -146,7 +156,8 @@ class Extractor:
             code = p.returncode
         except subprocess.TimeoutExpired:
             return ExtractResult(archive, False, "error",
-                                 note="unpack timed out")
+                                 note="unpack timed out (will retry)",
+                                 retryable=True)
         except OSError as e:
             return ExtractResult(archive, False, "error", note=f"{e!r}")
         finally:
@@ -177,9 +188,11 @@ class Extractor:
                                  output_dir=output, note=note,
                                  stdout=out[-2000:], stderr=err[-1000:])
         # Non-zero and nothing new: likely no password matched or corrupt.
+        note, retryable = _classify_failure_detail(out, err, code)
         return ExtractResult(archive, False, "error",
-                             note=_classify_failure(out, err, code),
-                             stdout=out[-2000:], stderr=err[-1000:])
+                             note=note,
+                             stdout=out[-2000:], stderr=err[-1000:],
+                             retryable=retryable)
 
 
 def _classify_failure(out: str, err: str, code: int) -> str:
@@ -189,21 +202,46 @@ def _classify_failure(out: str, err: str, code: int) -> str:
     (missing archive / list), ``3`` = 7-Zip engine missing,
     ``130`` = stopped.
     """
+    return _classify_failure_detail(out, err, code)[0]
+
+
+def _classify_failure_detail(out: str, err: str, code: int):
+    """Like :func:`_classify_failure`, but also says whether the failure is
+    *retryable* — i.e. caused by incomplete data (a missing volume, a
+    truncated/corrupt read, a timeout) rather than a bad password. A
+    retryable failure may be fixed later by a download or by a PAR 2
+    repair, so the watcher re-attempts such an archive instead of giving
+    up for the session.
+    """
     if code == 3:
         return ("7-Zip engine (7z.exe) not found next to unpack.exe - "
-                "the tools folder may be incomplete")
+                "the tools folder may be incomplete", False)
     if code == 2:
-        return "unpack rejected its arguments (archive or password list missing)"
+        return ("unpack rejected its arguments (archive or password list "
+                "missing)", False)
     if code == 130:
-        return "stopped"
+        return ("stopped", False)
     text = (out + "\n" + err).lower()
-    if code == 1 or "no matching password" in text:
-        return "no matching password found (add more to passwords.txt)"
-    if "missing volume" in text or "next volume" in text:
-        return "some archive volumes are missing"
+    if "no matching password" in text:
+        return ("no matching password found (add more to passwords.txt)",
+                False)
+    if ("missing volume" in text or "next volume" in text
+            or "unexpected end of archive" in text
+            or "cannot open" in text):
+        # Incomplete data (truncated part, still-arriving set, 7z cannot
+        # open it): a later download or PAR 2 repair may fix it.
+        return ("some archive volumes are missing (or the set is incomplete "
+                "- will retry)", True)
+    if code == 1:
+        # Unpack's exit 1 = the password search failed; the archive was
+        # read but no candidate password matched (the 7z wording above
+        # does not appear on that path).
+        return ("no matching password found (add more to passwords.txt)",
+                False)
     if "crc" in text or "corrupt" in text:
-        return "archive read error (possibly incomplete/corrupt)"
-    return f"unpack exited {code}"
+        return ("archive read error (possibly incomplete/corrupt - "
+                "will retry)", True)
+    return f"unpack exited {code}", True
 
 
 # ---------------------------------------------------------------------------
@@ -235,12 +273,145 @@ def _split_key(name: str):
     return None
 
 
+# ---------------------------------------------------------------------------
+# PAR 2 repair gate (verify/repair an archive's set before extracting)
+# ---------------------------------------------------------------------------
+
+# QuickPar recovery-volume naming (matched against the file name MINUS its
+# ".par2" suffix): "<base>.vol<exp>" or "<base>.vol<low>+<high>" (the main
+# file is just "<base>", i.e. it never matches this pattern).
+_PAR2_VOL_RE = re.compile(r"^(?P<base>.+)\.vol\d+(?:\+\d+)?$", re.I)
+
+
+def _par2_sets(directory: str) -> dict:
+    """Map PAR 2 *set base* -> main file path for every set in *directory*.
+
+    A set's files share a base name: the main file is ``<base>.par2`` and
+    its recovery volumes are ``<base>.vol<N>.par2``. The main file is what
+    ``par2 verify`` / ``par2 repair`` run on; a set whose main file has not
+    arrived yet falls back to one of its volumes.
+    """
+    sets: dict = {}
+    try:
+        names = os.listdir(directory)
+    except OSError:
+        return sets
+    for name in names:
+        if not name.lower().endswith(".par2"):
+            continue
+        stem = name[:-len(".par2")]
+        m = _PAR2_VOL_RE.match(stem)
+        base = m.group("base") if m else stem
+        cur = sets.get(base)
+        # The main file (stem == base) wins over any volume.
+        if cur is None or stem == base:
+            sets[base] = os.path.join(directory, name)
+    return sets
+
+
+def _base_name(path: str) -> str:
+    """The PAR 2 *base name* an archive's set would use, or ``None`` when
+    the file has no extension at all. QuickPar names a set after the
+    archive's name minus the final extension (``movie.zip`` -> ``movie``);
+    for a split part the set is named after the split base
+    (``movie.part01.rar`` -> ``movie``, ``movie.001`` -> ``movie``), so
+    every part of one set matches the same base — that is how the repair
+    gate keeps a multi-part set together with its ``.par2`` files."""
+    name = os.path.basename(path)
+    sk = _split_key(name)
+    if sk is not None:
+        return sk[0].lower()
+    base, ext = os.path.splitext(name)
+    if not ext:
+        return None
+    return base.lower()
+
+
+def _par2_sets_for(paths, sets: dict) -> dict:
+    """The PAR 2 sets (base -> main file) whose base matches any of
+    *paths*; ``{}`` when none."""
+    out = {}
+    for p in paths:
+        b = _base_name(p)
+        if b is not None and b in sets:
+            out[b] = sets[b]
+    return out
+
+
+def _remove_par2_set(directory: str, base: str) -> None:
+    """Delete a verified/repaired set's ``.par2`` files (main + volumes)
+    from *directory* — the same cleanup the ParPar monitor does. Only
+    called after a successful verify/repair, never while the set is still
+    needed."""
+    try:
+        names = os.listdir(directory)
+    except OSError:
+        return
+    for name in names:
+        if not name.lower().endswith(".par2"):
+            continue
+        stem = name[:-len(".par2")]
+        m = _PAR2_VOL_RE.match(stem)
+        if (m.group("base").lower() if m else stem.lower()) != base.lower():
+            continue
+        try:
+            os.remove(os.path.join(directory, name))
+        except OSError:
+            pass
+
+
+def make_repair_gate(repair):
+    """Build the *repair gate* callable used by the watchers.
+
+    ``repair`` is a :class:`newzcrawl.repair.Par2` (or compatible).
+    Returns ``None`` when *repair* is unusable (the gate is then simply
+    not applied); otherwise returns
+    ``gate(primary, related_paths) -> (proceed, note)``:
+
+    * ``(True, "")`` when no PAR 2 data belongs to the archive, or when
+      every matching set verifies or repairs OK (the set's ``.par2`` files
+      are then removed), or when a set hard-errors as unreadable (a broken
+      ``.par2`` must not block extraction forever).
+    * ``(False, note)`` when a set still needs more data (missing source
+      or recovery blocks): the archive must wait and is re-checked on the
+      next scan.
+
+    The gate never blocks *other* sets: each set is handled independently.
+    """
+    if repair is None or not getattr(repair, "available", False):
+        return None
+
+    def gate(primary: str, related: list):
+        d = os.path.dirname(primary)
+        sets = _par2_sets_for([primary] + list(related), _par2_sets(d))
+        for base, main in sorted(sets.items()):
+            res = repair.repair(main, timeout=1800)
+            if res is None:  # intact: verified OK, nothing to repair
+                _remove_par2_set(d, base)
+            elif res.action in ("verified", "repaired"):
+                _remove_par2_set(d, base)
+            elif res.action == "waiting":
+                # Set still needs more data (source or recovery blocks):
+                # do NOT extract yet — wait for a later scan (a download or
+                # the auto-repair monitor may settle it in the meantime).
+                return False, (f"waiting for PAR 2 repair of set '{base}' "
+                               f"({res.note})")
+            # else (action == "error"): the set itself is unreadable; do not
+            # block extraction forever on a broken .par2 — proceed and let
+            # Unpack report any real data problem.
+        return True, ""
+
+    return gate
+
+
 @dataclass
 class _State:
     sizes: dict = field(default_factory=dict)     # path -> (size, scans)
     split_seen: dict = field(default_factory=dict)  # key -> stable size sig
     attempted: set = field(default_factory=set)   # path -> tried before
     extracted: set = field(default_factory=set)   # path -> has output
+    fails: dict = field(default_factory=dict)     # path -> auto-failure count
+    waiting_sets: set = field(default_factory=set)  # base -> pending note
 
 
 class ExtractWatcher:
@@ -249,20 +420,30 @@ class ExtractWatcher:
     "Ready" means:
     * single archive: non-empty and its size is stable across two scans
       (so we don't grab a still-downloading file);
-    * split archive: all consecutive parts ``1..N`` are present and non-empty.
+    * split archive: all consecutive parts ``1..N`` are present and
+      non-empty, and (when a repair gate is set and PAR 2 data for the set
+      is present on disk) that set verifies — a set that still needs more
+      data keeps the whole split set waiting until a later scan, like the
+      original NewsLeecher: download → repair → extract.
 
-    Ready archives are extracted (once); a path is never re-attempted in the
-    same session unless its output is removed.
+    Ready archives are extracted once; a path is not re-attempted in the
+    same session unless its output is removed — except when the failure was
+    *retryable* (missing volume / corrupt / timeout), in which case the
+    watcher re-attempts it while its auto-retry budget
+    (:data:`max_auto_retries`) allows.
     """
 
     def __init__(self, extractor: Extractor, watch_dir: str,
                  interval: int = 30, on_event=None,
-                 on_complete=None):
+                 on_complete=None, repair_gate=None,
+                 max_auto_retries: int = 3):
         self.extractor = extractor
         self.watch_dir = watch_dir
         self.interval = interval
         self.on_event = on_event
         self.on_complete = on_complete  # called with ItemResult-like path
+        self.repair_gate = repair_gate  # gate(primary, related) or None
+        self.max_auto_retries = max(0, int(max_auto_retries))
         self._state = _State()
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
@@ -386,14 +567,54 @@ class ExtractWatcher:
         for path, label in candidates:
             if self._stop.is_set():
                 break
+            related = self._related_parts(path)
+            # Repair gate (NewsLeecher-style): verify/repair the archive's
+            # PAR 2 set before extracting. A set that still needs more
+            # data keeps the whole archive waiting — it is never marked
+            # attempted, so later scans keep re-checking it (and a
+            # download/repair may settle it in between).
+            if self.repair_gate is not None:
+                try:
+                    ok_gate, note = self.repair_gate(path, related)
+                except Exception as e:
+                    ok_gate, note = False, f"repair gate error: {e!r}"
+                if not ok_gate:
+                    key = self._wait_key(path)
+                    if key not in self._state.waiting_sets:
+                        self._state.waiting_sets.add(key)
+                        self._record(ExtractResult(
+                            path, False, "waiting", note=note))
+                    continue
+                self._state.waiting_sets.discard(self._wait_key(path))
             res = self.extractor.extract(path)
-            # mark the primary and any related parts as handled
-            for p in self._related_parts(path):
-                self._state.extracted.add(p)
-                self._state.attempted.add(p)
+            if res.ok:
+                for p in related:
+                    self._state.extracted.add(p)
+                    self._state.attempted.discard(p)
+                self._state.fails.pop(path, None)
+            else:
+                for p in related:
+                    self._state.attempted.add(p)
+                nfail = self._state.fails.get(path, 0)
+                if res.retryable and nfail < self.max_auto_retries:
+                    # Incomplete data (missing volume, corrupt, timeout):
+                    # a later download or PAR 2 repair may fix it — allow
+                    # a re-attempt on a later scan.
+                    self._state.fails[path] = nfail + 1
+                    self._state.attempted.difference_update(related)
+                else:
+                    self._state.fails.pop(path, None)
             self._record(res)
             actions.append(res)
         return actions
+
+    def _wait_key(self, path: str):
+        """Identity of an archive's waiting state (a split set shares one
+        key between all its parts)."""
+        sk = _split_key(os.path.basename(path))
+        if sk:
+            return ("split", os.path.normcase(sk[0]), sk[2])
+        return ("single", os.path.normcase(os.path.basename(path)))
 
     def _related_parts(self, primary: str) -> list[str]:
         """All part paths of the split set that ``primary`` belongs to
@@ -413,12 +634,32 @@ class ExtractWatcher:
         return out
 
     def try_now(self, path: str) -> ExtractResult:
-        """Extract a specific archive immediately (manual button)."""
+        """Extract a specific archive immediately (manual button).
+
+        Runs the repair gate first: while the archive's PAR 2 set is still
+        missing data, the result is ``waiting`` (nothing is marked
+        attempted, so the button stays usable and re-checks each time).
+        """
         path = os.path.abspath(path)
+        if self.repair_gate is not None:
+            try:
+                ok_gate, note = self.repair_gate(path,
+                                                 self._related_parts(path))
+            except Exception as e:
+                ok_gate, note = False, f"repair gate error: {e!r}"
+            if not ok_gate:
+                res = ExtractResult(path, False, "waiting", note=note)
+                self._record(res)
+                return res
+            self._state.waiting_sets.discard(self._wait_key(path))
         res = self.extractor.extract(path)
-        self._state.attempted.add(path)
+        related = self._related_parts(path)
+        for p in related:
+            self._state.attempted.add(p)
         if res.ok:
-            self._state.extracted.add(path)
+            for p in related:
+                self._state.extracted.add(p)
+            self._state.fails.pop(path, None)
         self._record(res)
         return res
 

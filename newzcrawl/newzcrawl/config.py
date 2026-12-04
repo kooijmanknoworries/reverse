@@ -42,6 +42,8 @@ DEFAULTS: dict[str, tuple[str, Any, str]] = {
     "extract_auto_monitor": ("bool", True, "Watch downloads/ and extract archives when complete"),
     "extract_on_complete": ("bool", True, "Extract a file as soon as its download finishes"),
     "extract_scan_interval": ("int", 30, "Extraction monitor scan interval (seconds)"),
+    "extract_wait_for_repair": ("bool", True,
+                                "Verify/repair a download's PAR 2 set before extracting (wait while it still needs data)"),
     "password_list_path": ("str", "passwords.txt",
                            "Password list for encrypted archives (one per line, # comments)"),
     "password_file_path": ("str", "",

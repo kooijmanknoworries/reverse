@@ -2,6 +2,56 @@
 
 All notable changes to NewzCrawl are documented here.
 
+## v0.4.0 - 2026-12-04
+
+### Added
+* **Repair-before-extract gate (NewsLeecher-style download â†’ repair â†’
+  extract).** Before an archive in `downloads/` is extracted, its PAR 2
+  set is verified and, if needed, repaired with the bundled ParPar.
+  * A download that contains an archive **and** PAR 2 repair files is now
+    **only extracted once the set verifies**. While recovery or source
+    data is still arriving, the archive is reported as *waiting* in the
+    Extract tab and is re-checked on every scan â€” for single archives and
+    for multi-part (split) sets alike (a split set waits as one set).
+  * When the set is verified or repaired, the one-shot ParPar run does not
+    remove the set's `.par2` files (only the `monitor` engine does), so
+    the gate removes the main file **and all recovery volumes** of that
+    set itself â€” the same cleanup the monitor performs.
+  * A set that hard-errors as unreadable `.par2` (vs. "still needs data")
+    does not block extraction forever; a missing ParPar binary degrades to
+    the previous extract-as-usual behaviour.
+  * The manual *Extract* button runs the same gate: it keeps reporting
+    *waiting* (and never marks the archive attempted) until the set is
+    ready, so the button stays usable.
+  * New setting **`extract_wait_for_repair`** (default `true`) toggles the
+    gate; changing it in Settings rebuilds the gate live.
+
+* **Auto-retry of incomplete-data extraction failures.** Unpack failures
+  caused by incomplete data (missing volume / truncated / corrupt read /
+  timeout) are now *retryable*: the extraction watcher re-attempts such an
+  archive automatically (up to 3 auto-retries by default) instead of
+  giving up for the session, so a set that finishes downloading after a
+  failed attempt is still extracted. Wrong-password and setup errors are
+  not retried.
+
+### Updated
+* **Bundled ParPar upgraded to v1.3.1** (rebuilt self-contained single-file
+  build; the release asset is a self-extracting wrapper). New in v1.3.1:
+  the monitor no longer hangs on large sets â€” the shifted-block scan is
+  O(1) per byte, scoped to the damaged file, and logs progress.
+* **Bundled Unpack upgraded to v1.6.0** (self-contained .NET 8). New in
+  v1.6.0: watch-mode stability (no false "missing volumes" after a
+  verified extraction), GUI fixes, and per-run error transcripts.
+  NewzCrawl's 2-argument CLI contract is unchanged.
+* **Extract tab** shows a *waiting* result (amber) distinct from
+  *failed*, and the manual-extract toast says *Waiting for PAR 2 repair*
+  when an extract is held for repair.
+
+### Fixed
+* A one-shot ParPar run whose set still lacks source files is now
+  classified as *waiting* (not *error*) in `repair.py`, so the gate waits
+  for the download to settle instead of treating it as a hard failure.
+
 ## v0.3.6 - 2026-12-02
 
 ### Updated
@@ -65,28 +115,28 @@ All notable changes to NewzCrawl are documented here.
 * **Bundled Unpack upgraded to v1.4.0.** `tools/unpack/` is now the Unpack
   v1.4.0 bundle (self-contained .NET 8, rebuilt on runtime 8.0.34), replacing
   the v1.2.0 build. New in Unpack v1.4.0 that NewzCrawl now ships:
-  * **Automatic detection and joining of generic split archive parts** —
-    archives cut by an external splitter (`archive.zip.part001/.part002/…`,
-    `archive.rar.001/.002/…`) are combined back into the original file and
+  * **Automatic detection and joining of generic split archive parts** â€”
+    archives cut by an external splitter (`archive.zip.part001/.part002/â€¦`,
+    `archive.rar.001/.002/â€¦`) are combined back into the original file and
     then run through the normal password search + extraction. Available in
     the Unpack GUI (a "Combine split parts" checkbox, remembered in
     `unpack.settings.json`) and via the new opt-in CLI flag
     `unpack.exe <archive> <password-list.txt> [--join]` (off by default).
-  * **Watch mode self-heals still-arriving split sets** — it never extracts
+  * **Watch mode self-heals still-arriving split sets** â€” it never extracts
     while a set is incomplete (a gap like missing part 002 is detected and
-    retried), reports "combined archive does not open yet — waiting for the
+    retried), reports "combined archive does not open yet â€” waiting for the
     remaining split parts" instead of a misleading "not a readable archive"
     error, and rebuilds the combined file and retries immediately when more
     parts land. Existing combined files are never re-joined.
-  * **Auto-delete now covers generic split parts** — when a joined archive is
+  * **Auto-delete now covers generic split parts** â€” when a joined archive is
     extracted and verified, all original parts and the combined file are
     removed (still off by default, GUI/watch mode only).
   NewzCrawl's one-shot extraction driver calls `unpack.exe <archive>
-  <password-list.txt>` — the same 2-argument contract (exit codes 0/1/2/3/130),
+  <password-list.txt>` â€” the same 2-argument contract (exit codes 0/1/2/3/130),
   so no changes to `extract.py` were needed. NewzCrawl's own auto-extraction
   already groups complete Usenet/RAR split sets (e.g. `movie.part01.rar`,
   `movie.001`) and hands the lowest part to Unpack; the new `--join` flag
-  covers the separate "generic splitter" naming (`archive.zip.part001/…`) and
+  covers the separate "generic splitter" naming (`archive.zip.part001/â€¦`) and
   is used by the Unpack GUI / watch mode, not NewzCrawl's CLI driver.
 
 ## v0.3.3 - 2026-11-29

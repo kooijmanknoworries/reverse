@@ -20,16 +20,27 @@ Python to install. Available as a **portable folder** or a per-user
 - **Local header search** — case-insensitive subject search over recent
   headers on the connected server, with `from:` and `groups:` filters.
 - **PAR2 repair** — verify/repair incomplete binaries via the bundled
-  [ParPar](https://github.com/kooijmanknoworries/parpar) **v1.3.0** PAR 2.0
+  [ParPar](https://github.com/kooijmanknoworries/parpar) **v1.3.1** PAR 2.0
   tool, plus an **auto-repair watcher** that runs ParPar's `monitor` engine
   over `downloads/` and repairs any incomplete PAR2 sets (removing a set's
-  `.par2` files once it is verified or repaired). ParPar v1.3.0 repairs
-  files with bytes deleted from the middle (shifted blocks, previously
-  unrecoverable), salvages partially-damaged recovery volumes, and matches
-  renamed download parts.
+  `.par2` files once it is verified or repaired). ParPar v1.3.1 fixes the
+  monitor hang on large sets (the shifted-block scan is now O(1) per byte,
+  scoped to the damaged file, and logs progress); v1.3.0 repairs files with
+  bytes deleted from the middle (shifted blocks), salvages partially-damaged
+  recovery volumes, and matches renamed download parts.
+- **Download → repair → extract** (NewsLeecher-style): before an archive is
+  extracted, its PAR 2 set is verified (and repaired if needed). A download
+  that contains an archive *and* PAR 2 repair files is **only extracted once
+  the set verifies** — while recovery/source data is still arriving the
+  archive shows as *waiting* and is re-checked on each scan (works for both
+  single archives and multi-part sets). A verified/repaired set's `.par2`
+  files are removed afterwards. Toggle: Settings → *Verify/repair a
+  download's PAR 2 set before extracting*.
 - **Auto extraction** — watches `downloads/` and, when an archive is ready
   (complete), extracts it using the bundled **Unpack** app
-  (https://github.com/kooijmanknoworries/unpack) **v1.4.2**. For
+  (https://github.com/kooijmanknoworries/unpack) **v1.6.0**. Incomplete-data
+  failures (missing volume / truncated / corrupt / timeout) are **retried a
+  few times automatically** instead of giving up for the session. For
   **password-protected** archives it tries every password in a configurable
   **password list** and unpacks on the first match. Archived downloads are
   extracted as soon as they finish. Unpack v1.4.2 fixes its own watch mode
@@ -39,7 +50,9 @@ Python to install. Available as a **portable folder** or a per-user
   native 7-Zip
   multi-volume split archives end-to-end (`.7z.001/…` parts with no main
   file, `.z01…`, `.r00…`) and treats incomplete sets as "waiting for the
-  missing volumes" rather than a wrong password; v1.4.0 added automatic
+  missing volumes" rather than a wrong password; v1.6.0 adds watch-mode
+  stability (no false "missing volumes" after a verified extraction), GUI
+  fixes and per-run error transcripts; v1.4.0 added automatic
   detection and joining of generic split archive parts
   (`archive.zip.part001/…`, `archive.rar.001/…` — files cut by HJSplit,
   Total Commander, …) that self-heal while the parts are still arriving,

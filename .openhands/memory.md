@@ -1,6 +1,33 @@
 # NewzCrawl (reverse repo) — project memory
 
 ## Status
+- v0.4.0 (2026-12-04): **Repair-before-extract gate (NewsLeecher-style
+  download → repair → extract) + bundled tool bumps.** `extract.py` now
+  exposes `make_repair_gate(repair)` returning `gate(primary, related) ->
+  (proceed, note)`. The `ExtractWatcher` (and the manual `try_now` button)
+  run the gate before Unpack: the archive's PAR 2 set is one-shot
+  `par2 repair`'d; a verified/repaired set's `.par2` files (main + all
+  volumes) are REMOVED by the gate (one-shot ParPar does NOT delete them —
+  only `monitor` does); a set that "still needs data" reports action
+  `waiting` and the archive is NOT marked attempted (re-checked every scan,
+  split sets wait as one set via `_wait_key`); a hard `error` set does not
+  block forever; missing ParPar → gate None → old extract-as-usual. New
+  setting `extract_wait_for_repair` (default True); `refresh_passwords`
+  also rebuilds the gate (triggered by par2_path / extract_wait_for_repair).
+  Also: Unpack failures classified *retryable* (missing volume / truncated /
+  corrupt / timeout) are auto-retried up to `max_auto_retries` (3) instead
+  of giving up for the session — wrong-password/setup errors are NOT.
+  `ExtractResult.retryable` added; UI shows an amber *waiting* tag.
+  **Bundled tools bumped:** ParPar v1.3.1 (rebuilt compressed single-file
+  35,158,861 B; the release asset is a 71 MB self-extracting WPF wrapper, so
+  it is built on the VM from `Par2.Cli` at tag v1.3.1) and Unpack v1.6.0
+  (swap of unpack.dll/.exe/.deps.json; 2-arg CLI unchanged; v1.6.0 is
+  watch-mode/GUI/error-transcript only). `repair.py` classify: a one-shot
+  run with a missing source is now `waiting` (was `error`).
+  171 tests pass. VM e2e with the REAL par2+unpack: source-missing set →
+  gate waits (set kept); restored intact → verified → set removed; damaged
+  byte → repaired (bytes restored, set removed); watcher+real unpack
+  extracted an encrypted 7z. See v0.4.0 section in CHANGELOG.md.
 - v0.3.6 (2026-12-02): **Bundled Unpack upgraded to v1.4.2.** `tools/unpack/`
   is now the Unpack v1.4.2 bundle (self-contained .NET 8; 469 files). New in
   Unpack v1.4.2 (GUI/watch-only — NOT driven by NewzCrawl): a COMPLETE native
@@ -69,9 +96,9 @@
   SSL 563 works, 119 is plaintext (no STARTTLS advertised).
 
 ## Open
-- None. v0.3.6 (Unpack v1.4.2) verified on the VM (CLI: complete native 7z
-  parts-only split with encrypted headers + wrong 1st pw exit 0 with MD5 match,
-  wrong-pw list exit 1, encrypted 7z correct pw exit 0) and published at
+- None. v0.4.0 (repair gate + ParPar v1.3.1 + Unpack v1.6.0) verified on the
+  VM with the REAL par2+unpack binaries (see Status) and the 171-test suite.
+  Prior: v0.3.6 (Unpack v1.4.2) at
   https://github.com/kooijmanknoworries/reverse/releases/tag/v0.3.6
 
 ## Notes

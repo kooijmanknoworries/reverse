@@ -109,6 +109,21 @@ class Core:
             app_dir=self.app_dir or ".",
         )
 
+    def _build_repair_gate(self):
+        """The PAR 2 repair gate applied before extraction (None = off).
+
+        On by default when the bundled ParPar is available (the
+        NewsLeecher-style download → repair → extract pipeline); disabled
+        by the ``extract_wait_for_repair`` setting or when no ParPar
+        binary is present (extraction then proceeds without repair).
+        """
+        if not self.config.get("extract_wait_for_repair", True):
+            return None
+        if self.repair is None or not self.repair.available:
+            return None
+        from newzcrawl.extract import make_repair_gate
+        return make_repair_gate(self.repair)
+
     def build_extract_watcher(self) -> None:
         """Create (once) the extractor + ExtractWatcher over downloads/."""
         if self.extract_watcher is None:
@@ -117,6 +132,7 @@ class Core:
             self.extract_watcher = ExtractWatcher(
                 self.extractor, self.downloads_dir,
                 interval=int(self.config.get("extract_scan_interval")),
+                repair_gate=self._build_repair_gate(),
             )
         return self.extract_watcher
 
@@ -129,10 +145,12 @@ class Core:
             self.extract_watcher.stop()
 
     def refresh_passwords(self) -> None:
-        """Rebuild the extractor when password/tool settings change."""
+        """Rebuild the extractor (and the repair gate) when the
+        password/tool settings change."""
         if self.extract_watcher is not None:
             self.extractor = self._build_extractor()
             self.extract_watcher.extractor = self.extractor
+            self.extract_watcher.repair_gate = self._build_repair_gate()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -302,7 +320,8 @@ def api_settings_set(core: Core, query, body):
     else:
         core.stop_extract_watcher()
     if any(k in applied for k in ("password_list_path", "password_file_path",
-                                  "unpack_path")):
+                                  "unpack_path", "par2_path",
+                                  "extract_wait_for_repair")):
         core.refresh_passwords()
     return {"applied": applied, "rejected": rejected}
 

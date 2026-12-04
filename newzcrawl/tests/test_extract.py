@@ -266,3 +266,270 @@ def test_watcher_start_stop(tmp_path):
     assert w._thread is not None and w._thread.is_alive()
     w.stop()
     assert w._thread is None
+
+
+
+# -- PAR 2 repair gate (NewsLeecher-style download -> repair -> extract) --
+
+# Fake ParPar binary: behaviour is driven by the *contents* of the .par2
+# file (so the set name can stay "movie" etc. to match the archive base):
+#   "notenough" -> set still needs data (exit 1, real CLI wording)
+#   "damaged"   -> one-shot repair fixes it (exit 0, "Repaired 1 block(s).")
+#   anything else / empty -> set is intact ("All source files verified OK.")
+FAKE_PAR2_BODY = """import sys, os
+args = sys.argv[1:]
+cmd = args[0] if args else ""
+path = next((a for a in args[1:] if a.endswith(".par2")), "")
+try:
+    state = open(path, errors="ignore").read().lower()
+except Exception:
+    state = ""
+if cmd in ("r", "repair"):
+    if "notenough" in state:
+        print("You need 2 more recovery block(s) to repair this set.")
+        sys.exit(1)
+    if "damaged" in state:
+        print("Repaired 1 block(s).")
+        sys.exit(0)
+    print("All source files verified OK.")
+    sys.exit(0)
+if cmd in ("v", "verify"):
+    if "notenough" in state or "damaged" in state:
+        print("1 block(s) damaged; run repair to fix.")
+        sys.exit(1)
+    print("All source files verified OK.")
+    sys.exit(0)
+sys.exit(255)
+"""
+
+
+def make_fake_par2(tmp_path):
+    exe = tmp_path / "fake_par2"
+    exe.write_text("#!/usr/bin/env python3\n" + FAKE_PAR2_BODY)
+    exe.chmod(exe.stat().st_mode | stat.S_IEXEC)
+    return str(exe)
+
+
+def _gate(tmp_path):
+    from newzcrawl.repair import Par2
+    from newzcrawl.extract import make_repair_gate
+    return make_repair_gate(Par2(make_fake_par2(tmp_path)))
+
+
+def test_base_name_variants(tmp_path):
+    from newzcrawl.extract import _base_name
+    assert _base_name("movie.zip") == "movie"
+    assert _base_name("movie.iso") == "movie"
+    assert _base_name("Movie.PART01.rar") == "movie"
+    assert _base_name("movie.001") == "movie"
+    assert _base_name("noextension") is None
+
+
+def test_par2_sets_groups_main_and_volumes(tmp_path):
+    from newzcrawl.extract import _par2_sets
+    d = tmp_path / "dl"
+    d.mkdir()
+    for name in ("movie.par2", "movie.vol0+1.par2", "movie.vol1+2.par2",
+                 "other.par2", "notapart.txt"):
+        (d / name).write_bytes(b"x")
+    # a set with only volumes falls back to a volume
+    (d / "solo.vol0+1.par2").write_bytes(b"x")
+    sets = _par2_sets(str(d))
+    assert sets["movie"] == str(d / "movie.par2")
+    assert sets["other"] == str(d / "other.par2")
+    assert sets["solo"] == str(d / "solo.vol0+1.par2")
+    assert len(sets) == 3
+
+
+def test_remove_par2_set_removes_only_that_set(tmp_path):
+    from newzcrawl.extract import _remove_par2_set
+    d = tmp_path / "dl"
+    d.mkdir()
+    for name in ("movie.par2", "movie.vol0+1.par2", "other.par2"):
+        (d / name).write_bytes(b"x")
+    _remove_par2_set(str(d), "movie")
+    assert not (d / "movie.par2").exists()
+    assert not (d / "movie.vol0+1.par2").exists()
+    assert (d / "other.par2").exists()
+
+
+def test_repair_gate_none_when_par2_unavailable(tmp_path):
+    from newzcrawl.repair import Par2
+    from newzcrawl.extract import make_repair_gate
+    assert make_repair_gate(None) is None
+    assert make_repair_gate(Par2(str(tmp_path / "nope.par2"))) is None
+
+
+
+def test_gate_waits_for_missing_data_then_extracts(tmp_path):
+    """A complete archive whose PAR 2 set still needs data is NOT
+    extracted: it reports waiting, keeps waiting (one deduplicated event),
+    and extracts only once the set is repairable - with the .par2 files
+    removed afterwards."""
+    fake = make_fake_unpack(tmp_path)
+    dl = tmp_path / "dl"
+    dl.mkdir()
+    ex = Extractor(fake, app_dir=str(tmp_path))
+    w = ExtractWatcher(ex, str(dl), interval=999,
+                       repair_gate=_gate(tmp_path))
+    arch = dl / "movie.zip"
+    arch.write_bytes(b"zipdata")
+    (dl / "movie.par2").write_text("notenough")
+    (dl / "movie.vol0+1.par2").write_text("notenough")
+
+    w.scan_once()  # sighting 1 (not stable yet)
+    assert w.scan_once() == []  # stable -> gate -> waiting (no action)
+    waiting = [r for r in w.results if r.action == "waiting"]
+    assert len(waiting) == 1
+    assert "waiting for PAR 2 repair" in waiting[0].note
+    assert not (dl / "unpack_movie.zip").exists()
+
+    assert w.scan_once() == []  # still waiting: no NEW event
+    assert len([r for r in w.results if r.action == "waiting"]) == 1
+
+    # the missing recovery data arrives / set becomes repairable
+    (dl / "movie.par2").write_text("damaged")
+    (dl / "movie.vol0+1.par2").write_text("damaged")
+    actions = w.scan_once()
+    assert len(actions) == 1 and actions[0].ok
+    assert (dl / "unpack_movie.zip").is_dir()
+    # the repaired set's .par2 files are removed (monitor-style cleanup)
+    assert not (dl / "movie.par2").exists()
+    assert not (dl / "movie.vol0+1.par2").exists()
+
+
+def test_gate_repairs_damaged_set_before_extract(tmp_path):
+    fake = make_fake_unpack(tmp_path)
+    dl = tmp_path / "dl"
+    dl.mkdir()
+    ex = Extractor(fake, app_dir=str(tmp_path))
+    w = ExtractWatcher(ex, str(dl), interval=999,
+                       repair_gate=_gate(tmp_path))
+    (dl / "movie.zip").write_bytes(b"zipdata")
+    (dl / "movie.par2").write_text("damaged")
+    w.scan_once()  # sighting 1 (not stable yet)
+    actions = w.scan_once()  # stable -> gate repairs -> extract
+    assert len(actions) == 1 and actions[0].ok
+    assert (dl / "unpack_movie.zip").is_dir()
+    assert not (dl / "movie.par2").exists()
+
+
+def test_gate_without_par2_files_proceeds(tmp_path):
+    """Gate enabled but no PAR 2 data for the archive: extract as usual,
+    no waiting events (the pre-existing behaviour is preserved)."""
+    fake = make_fake_unpack(tmp_path)
+    dl = tmp_path / "dl"
+    dl.mkdir()
+    ex = Extractor(fake, app_dir=str(tmp_path))
+    w = ExtractWatcher(ex, str(dl), interval=999,
+                       repair_gate=_gate(tmp_path))
+    (dl / "movie.zip").write_bytes(b"zipdata")
+    w.scan_once()  # sighting 1
+    actions = w.scan_once()  # stable -> gate (no par2) -> extract
+    assert len(actions) == 1 and actions[0].ok
+    assert not any(r.action == "waiting" for r in w.results)
+
+
+def test_gate_waits_for_split_set_until_repaired(tmp_path):
+    """A multi-part archive whose PAR 2 set still needs data waits as one
+    set (a single waiting event) and extracts after the set is fixed."""
+    fake = make_fake_unpack(tmp_path)
+    dl = tmp_path / "dl"
+    dl.mkdir()
+    ex = Extractor(fake, app_dir=str(tmp_path))
+    w = ExtractWatcher(ex, str(dl), interval=999,
+                       repair_gate=_gate(tmp_path))
+    (dl / "movie.part01.rar").write_bytes(b"a")
+    (dl / "movie.part02.rar").write_bytes(b"b")
+    (dl / "movie.par2").write_text("notenough")
+
+    w.scan_once()  # sighting 1
+    assert w.scan_once() == []  # complete+stable -> gate -> waiting
+    assert w.scan_once() == []
+    waitings = [r for r in w.results if r.action == "waiting"]
+    assert len(waitings) == 1 and "movie" in waitings[0].note
+    assert not (dl / "unpack_movie.part01.rar").exists()
+
+    (dl / "movie.par2").write_text("damaged")
+    actions = w.scan_once()
+    assert len(actions) == 1 and actions[0].ok
+    assert (dl / "unpack_movie.part01.rar").is_dir()
+    assert not (dl / "movie.par2").exists()
+
+
+
+def test_gate_error_set_does_not_block_forever(tmp_path):
+    """A set that is unreadable/corrupt as a .par2 (hard error, not
+    'needs more data') must not block extraction forever."""
+    from newzcrawl.extract import make_repair_gate
+    fake = make_fake_unpack(tmp_path)
+    dl = tmp_path / "dl"
+    dl.mkdir()
+    class HardErrorRepair:
+        available = True
+        def repair(self, main, timeout=900):
+            from newzcrawl.repair import RepairResult
+            return RepairResult(par2=main, action="error",
+                                note="par2 set not found or unreadable")
+    gate = make_repair_gate(HardErrorRepair())
+    ex = Extractor(fake, app_dir=str(tmp_path))
+    w = ExtractWatcher(ex, str(dl), interval=999, repair_gate=gate)
+    (dl / "movie.zip").write_bytes(b"zipdata")
+    (dl / "movie.par2").write_text("garbage")
+    w.scan_once()  # sighting 1
+    actions = w.scan_once()  # stable -> gate (hard error: proceed) -> extract
+    assert len(actions) == 1 and actions[0].ok
+
+def test_try_now_reports_waiting(tmp_path):
+    """The manual button runs the gate: while the set needs data it keeps
+    saying 'waiting' (and never marks the archive attempted), then
+    extracts once the set is repairable."""
+    fake = make_fake_unpack(tmp_path)
+    dl = tmp_path / "dl"
+    dl.mkdir()
+    ex = Extractor(fake, app_dir=str(tmp_path))
+    w = ExtractWatcher(ex, str(dl), interval=999,
+                       repair_gate=_gate(tmp_path))
+    arch = dl / "movie.zip"
+    arch.write_bytes(b"zipdata")
+    (dl / "movie.par2").write_text("notenough")
+    r = w.try_now(str(arch))
+    assert r.action == "waiting" and not r.ok
+    assert not (dl / "unpack_movie.zip").exists()
+    r = w.try_now(str(arch))  # still waiting, still usable
+    assert r.action == "waiting"
+    (dl / "movie.par2").write_text("damaged")
+    r = w.try_now(str(arch))
+    assert r.ok and r.action == "extracted"
+    assert (dl / "unpack_movie.zip").is_dir()
+
+def test_retryable_failure_is_retried_then_gives_up(tmp_path):
+    """A missing-volume failure is retryable: the watcher re-attempts it
+    up to max_auto_retries times, then stops for the session."""
+    dl = tmp_path / "dl"
+    dl.mkdir()
+    ex = Extractor(_fake_unpack_exiting(1, tmp_path, "Missing volume"),
+                   app_dir=str(tmp_path))
+    w = ExtractWatcher(ex, str(dl), interval=999, max_auto_retries=2)
+    (dl / "movie.rar").write_bytes(b"r")
+    w.scan_once()  # sighting
+    for _ in range(3):  # 1st + 2 retries -> 3 error results
+        actions = w.scan_once()
+        assert len(actions) == 1 and not actions[0].ok
+        assert actions[0].retryable
+    # budget exhausted -> no more attempts
+    assert w.scan_once() == []
+    assert w.scan_once() == []
+
+def test_password_failure_is_not_retried(tmp_path):
+    dl = tmp_path / "dl"
+    dl.mkdir()
+    ex = Extractor(_fake_unpack_exiting(1, tmp_path,
+                                        "No matching password found."),
+                   app_dir=str(tmp_path))
+    w = ExtractWatcher(ex, str(dl), interval=999, max_auto_retries=2)
+    (dl / "movie.rar").write_bytes(b"r")
+    w.scan_once()  # sighting
+    actions = w.scan_once()
+    assert len(actions) == 1 and not actions[0].retryable
+    assert w.scan_once() == []  # not retried in this session

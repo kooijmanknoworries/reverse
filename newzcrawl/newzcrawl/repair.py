@@ -152,7 +152,8 @@ def classify(code: int, out: str, err: str) -> tuple[str, str]:
     if code != EXIT_OK:
         if "not enough recovery" in low or "more recovery block" in low:
             return ACTION_WAITING, "not enough recovery blocks yet; waiting for more .par2 files"
-        if "no source" in low or "waiting for the download" in low:
+        if ("no source" in low or "waiting for the download" in low
+                or ("missing" in low and "source block" in low)):
             return ACTION_WAITING, "source files not all present yet; waiting for the download to settle"
         if "damaged; run repair" in low:
             return ACTION_ERROR, "damaged but not repaired (verify-only run)"
